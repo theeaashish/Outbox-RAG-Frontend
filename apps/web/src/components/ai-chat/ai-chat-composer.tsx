@@ -8,6 +8,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type MouseEvent,
+  type ReactNode,
 } from "react";
 import {
   ChevronDown,
@@ -25,6 +26,7 @@ import {
   menuHeadingClassName,
   popoverSurfaceClassName,
 } from "./popover-surface";
+import { ProjectMenu, projectTriggerClassName } from "./project-menu";
 import type { Model } from "./constants";
 import type {
   ChatModelOption,
@@ -32,6 +34,7 @@ import type {
   ComposerMode,
   ComposerStatus,
   ComposerSubmitData,
+  ProjectInfo,
 } from "./types";
 import { useComposerAutosize } from "@/hooks/ai-chat/use-composer-autosize";
 
@@ -40,10 +43,7 @@ export interface BranchInfo {
   name: string;
 }
 
-export interface ProjectInfo {
-  id: string;
-  name: string;
-}
+export type { ProjectInfo };
 
 export interface AiChatComposerProps extends AddMenuProps {
   value: string;
@@ -77,7 +77,12 @@ export interface AiChatComposerProps extends AddMenuProps {
   onBranchClick?: () => void;
 
   project?: ProjectInfo;
+  projects?: readonly ProjectInfo[];
+  onProjectChange?: (projectId: string) => void;
+  projectPlaceholder?: string;
+  projectSelectorDisabled?: boolean;
   onProjectClick?: () => void;
+  projectControl?: ReactNode;
 
   contextUsage?: number;
 
@@ -113,7 +118,12 @@ export const AiChatComposer = memo(function AiChatComposer({
   branch,
   onBranchClick,
   project,
+  projects,
+  onProjectChange,
+  projectPlaceholder,
+  projectSelectorDisabled,
   onProjectClick,
+  projectControl,
   contextUsage,
   onFilesClick,
   onGoalClick,
@@ -244,9 +254,13 @@ export const AiChatComposer = memo(function AiChatComposer({
     textareaRef.current?.focus();
   };
 
+  const hasProjectSelector = Boolean(projects?.length && onProjectChange);
+
   const hasFooterItems =
     Boolean(branch) ||
     Boolean(project) ||
+    hasProjectSelector ||
+    Boolean(projectControl) ||
     Boolean(onModeChange) ||
     typeof contextUsage === "number";
 
@@ -345,7 +359,7 @@ export const AiChatComposer = memo(function AiChatComposer({
         {/* Footer status row */}
         {hasFooterItems && (
           <div className="mt-2 flex items-center justify-between px-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            <div className="flex items-center gap-4">
+            <div className="flex min-w-0 items-center gap-4">
               {branch ? (
                 <button
                   type="button"
@@ -358,21 +372,36 @@ export const AiChatComposer = memo(function AiChatComposer({
                 </button>
               ) : null}
 
-              {project ? (
-                <button
-                  type="button"
-                  onClick={onProjectClick}
-                  disabled={disabled}
-                  className="flex cursor-pointer items-center gap-1.5 rounded-md transition-colors hover:text-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60 disabled:opacity-50 dark:hover:text-zinc-100"
-                >
-                  <Folder className="size-3.5 text-zinc-400" />
-                  <span>{project.name}</span>
-                  <ChevronDown className="size-3 text-zinc-400" />
-                </button>
-              ) : null}
+              {projectControl ??
+                (hasProjectSelector && projects && onProjectChange ? (
+                  <ProjectMenu
+                    project={project}
+                    projects={projects}
+                    onProjectChange={onProjectChange}
+                    placeholder={projectPlaceholder}
+                    disabled={projectSelectorDisabled ?? disabled}
+                  />
+                ) : project ? (
+                  <button
+                    type="button"
+                    onClick={onProjectClick}
+                    disabled={disabled}
+                    className={projectTriggerClassName}
+                  >
+                    <Folder
+                      className="size-3.5 shrink-0 text-zinc-400"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{project.name}</span>
+                    <ChevronDown
+                      className="size-3 shrink-0 text-zinc-400"
+                      aria-hidden="true"
+                    />
+                  </button>
+                ) : null)}
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex shrink-0 items-center gap-3">
               {!modeSelectorDisabled && onModeChange ? (
                 <Popover
                   open={isModeMenuOpen}

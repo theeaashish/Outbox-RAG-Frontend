@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ArrowDown } from "lucide-react";
-import { LogoIcon, cx } from "@repo/ui";
+import { cx } from "@repo/ui";
 import { toast } from "sonner";
 import {
   AiChatComposer,
@@ -14,6 +14,11 @@ import {
   type Model,
 } from "@/components/ai-chat";
 import { promptForRetry } from "@/app/(dashboard)/_components/assistant-turn";
+import {
+  ChatWelcome,
+  StarterPrompts,
+  type ChatWelcomeProject,
+} from "@/app/(dashboard)/_components/chat-welcome";
 import { ConversationTranscript } from "@/app/(dashboard)/_components/transcript";
 import { useDashboardProjects } from "@/app/(dashboard)/_components/sidebar/sidebar-data-provider";
 import { useChatComposer } from "@/app/(dashboard)/_hooks/use-chat-composer";
@@ -22,7 +27,6 @@ import {
   useConversationChatHistory,
   type Message,
 } from "@/features/conversations";
-import { useKnowledgeBaseDocuments } from "@/features/documents";
 import {
   DEFAULT_MODEL,
   FALLBACK_CHAT_MODELS,
@@ -30,21 +34,9 @@ import {
   type ChatMessage,
 } from "@/features/chat";
 
-interface ProjectSummary {
-  id: string;
-  name: string;
-  knowledgeBaseId?: string;
-}
-
-const STARTER_PROMPTS = [
-  "Summarize the key concepts",
-  "What are the main takeaways?",
-  "List the key topics covered",
-] as const;
-
 interface ConversationChatProps {
-  conversationId?: string;
-  project?: ProjectSummary;
+  conversationId: string;
+  project?: ChatWelcomeProject;
 }
 
 interface ChatSurfaceComposer {
@@ -86,16 +78,6 @@ export function ConversationChat({
   conversationId,
   project,
 }: ConversationChatProps) {
-  if (!conversationId) {
-    return (
-      <ChatSurface
-        messages={[]}
-        composer={inactiveComposer}
-        project={project}
-      />
-    );
-  }
-
   return (
     <ConversationHistoryGate
       key={conversationId}
@@ -108,8 +90,7 @@ export function ConversationChat({
 function ConversationHistoryGate({
   conversationId,
   project,
-}: Required<Pick<ConversationChatProps, "conversationId">> &
-  Pick<ConversationChatProps, "project">) {
+}: ConversationChatProps) {
   const historyQuery = useConversationChatHistory(conversationId);
   const [initialHistory, setInitialHistory] = useState<Message[] | null>(null);
 
@@ -149,6 +130,7 @@ function ConversationHistoryGate({
   if (initialHistory === null) {
     return (
       <ChatSurface
+        conversationId={conversationId}
         messages={[]}
         composer={inactiveComposer}
         project={project}
@@ -177,13 +159,32 @@ function ConversationChatRuntime({
   conversationId: string;
   history: Message[];
   reconcileHistory: () => Promise<Message[]>;
-  project?: ProjectSummary;
+  project?: ChatWelcomeProject;
 }) {
   const composer = useChatComposer({
     conversationId,
     history,
     reconcileHistory,
   });
+  const { projects, openNewChat, takeFirstMessage } = useDashboardProjects();
+  const { submit } = composer;
+
+  useEffect(() => {
+    // Wait until React's development-only effect cleanup has passed.
+    const timer = window.setTimeout(() => {
+      const firstMessage = takeFirstMessage(conversationId);
+      if (firstMessage) void submit(firstMessage);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [conversationId, submit, takeFirstMessage]);
+
+  const handleProjectChange = useCallback(
+    (nextProjectId: string) => {
+      if (!nextProjectId || nextProjectId === project?.id) return;
+      openNewChat(nextProjectId);
+    },
+    [openNewChat, project?.id]
+  );
 
   return (
     <ChatSurface
@@ -191,6 +192,8 @@ function ConversationChatRuntime({
       messages={composer.messages}
       composer={composer}
       project={project}
+      projects={projects}
+      onProjectChange={handleProjectChange}
     />
   );
 }
@@ -200,18 +203,20 @@ function ChatSurface({
   messages,
   composer,
   project,
+  projects,
+  onProjectChange,
   isLoadingHistory = false,
 }: {
-  conversationId?: string;
+  conversationId: string;
   messages: ChatMessage[];
   composer: ChatSurfaceComposer;
-  project?: ProjectSummary;
+  project?: ChatWelcomeProject;
+  projects?: readonly ChatWelcomeProject[];
+  onProjectChange?: (projectId: string) => void;
   isLoadingHistory?: boolean;
 }) {
   const { scrollContainerRef, contentRef, scrollToBottom, isAtBottom } =
     useChatScroll();
-  const { openKnowledgeBase } = useDashboardProjects();
-  const kbQuery = useKnowledgeBaseDocuments(project?.knowledgeBaseId);
 
   const handleSubmit = useCallback(
     (data: ComposerSubmitData) => {
@@ -292,6 +297,9 @@ function ChatSurface({
       onSubmit={handleSubmit}
       onCancel={composer.cancel}
       project={project}
+      projects={projects}
+      onProjectChange={onProjectChange}
+      projectSelectorDisabled={composer.disabled || runInFlight}
       contextUsage={undefined}
       disabled={composer.disabled}
     />
@@ -300,98 +308,14 @@ function ChatSurface({
   const showEmptyWelcome = !isLoadingHistory && messages.length === 0;
 
   if (showEmptyWelcome) {
-    const documents = kbQuery.data?.results ?? [];
-    const readyCount = documents.filter((d) => d.status === "ready").length;
-    const hasKb = Boolean(project?.knowledgeBaseId);
-    const hasLoadedDocs = hasKb && kbQuery.isSuccess;
-
-    const openProjectKb = () => {
-      if (!project?.knowledgeBaseId) return;
-      openKnowledgeBase({
-        name: project.name,
-        knowledgeBaseId: project.knowledgeBaseId,
-        projectId: project.id,
-      });
-    };
-
-    const heading = !conversationId
-      ? "Select a chat to get started"
-      : project?.name
-        ? `Ask anything about ${project.name}`
-        : "What would you like to know?";
-
     return (
-      <div className="scrollbar-thin flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-8 sm:px-8">
-        <div className="mx-auto my-auto flex w-full max-w-2xl flex-col items-center">
-          <LogoIcon className="mb-4 size-8" aria-hidden="true" />
-
-          <h1 className="text-center text-xl font-semibold tracking-tight text-zinc-900 sm:text-2xl dark:text-zinc-50">
-            {heading}
-          </h1>
-
-          <p className="mt-1.5 text-center text-xs text-zinc-500 dark:text-zinc-400">
-            {!conversationId ? (
-              "Pick a conversation from the sidebar or start a new chat."
-            ) : hasLoadedDocs && readyCount > 0 ? (
-              <>
-                <span className="tabular-nums">{readyCount}</span>{" "}
-                {readyCount === 1 ? "PDF indexed" : "PDFs indexed"} and ready
-                for citations.{" "}
-                <button
-                  type="button"
-                  onClick={openProjectKb}
-                  className="cursor-pointer font-medium text-accent-600 underline-offset-2 hover:underline dark:text-accent-400"
-                >
-                  Manage sources
-                </button>
-              </>
-            ) : hasLoadedDocs && documents.length > 0 ? (
-              <>
-                <span className="tabular-nums">{documents.length}</span>{" "}
-                {documents.length === 1 ? "document" : "documents"} in knowledge
-                base.{" "}
-                <button
-                  type="button"
-                  onClick={openProjectKb}
-                  className="cursor-pointer font-medium text-accent-600 underline-offset-2 hover:underline dark:text-accent-400"
-                >
-                  View status
-                </button>
-              </>
-            ) : hasLoadedDocs ? (
-              <>
-                No PDFs indexed yet.{" "}
-                <button
-                  type="button"
-                  onClick={openProjectKb}
-                  className="cursor-pointer font-medium text-accent-600 underline-offset-2 hover:underline dark:text-accent-400"
-                >
-                  Upload PDFs
-                </button>
-              </>
-            ) : (
-              "Ask questions grounded in your project documents."
-            )}
-          </p>
-
-          <div className="mt-6 w-full">{composerElement}</div>
-
-          {conversationId && !composer.disabled && (
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              {STARTER_PROMPTS.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  onClick={() => handleStarterSelect(prompt)}
-                  className="cursor-pointer rounded-full border border-zinc-200/90 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-600 shadow-2xs transition-colors hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/80 dark:hover:text-zinc-100 dark:focus-visible:ring-zinc-700"
-                >
-                  {prompt}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+      <ChatWelcome project={project}>
+        {composerElement}
+        <StarterPrompts
+          disabled={composer.disabled}
+          onSelect={handleStarterSelect}
+        />
+      </ChatWelcome>
     );
   }
 

@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -27,6 +28,7 @@ import {
   parseDashboardConversationPath,
 } from "@/app/(dashboard)/_lib/conversation-path";
 import { KnowledgeBaseDialog } from "@/components/documents";
+import type { ComposerSubmitData } from "@/components/ai-chat";
 
 export interface KnowledgeBaseDialogTarget {
   name: string;
@@ -42,7 +44,12 @@ interface DashboardProjectsContextValue {
   activeSessionId: string | null;
   activeProjectId: string | null;
   toggleProject: (projectId: string) => void;
-  createChat: (projectId: string) => Promise<void>;
+  openNewChat: (projectId: string) => void;
+  createChat: (
+    projectId: string,
+    firstMessage?: ComposerSubmitData
+  ) => Promise<boolean>;
+  takeFirstMessage: (conversationId: string) => ComposerSubmitData | undefined;
   deleteChat: (projectId: string, sessionId: string) => Promise<void>;
   deleteProject: (projectId: string) => Promise<void>;
   openKnowledgeBase: (target: KnowledgeBaseDialogTarget) => void;
@@ -89,6 +96,7 @@ export function DashboardProjectsProvider({
   }, [activeProjectId]);
 
   const createConversationMutation = useCreateProjectConversation();
+  const firstMessages = useRef(new Map<string, ComposerSubmitData>());
   const deleteConversationMutation = useDeleteConversation();
   const deleteProjectMutation = useDeleteProject();
 
@@ -140,21 +148,39 @@ export function DashboardProjectsProvider({
     });
   }, [projectsList, conversationQueries, expandedProjectIds]);
 
+  const openNewChat = useCallback(
+    (projectId: string) => {
+      setExpandedProjectIds((prev) => new Set(prev).add(projectId));
+      router.push(`/dashboard?project=${encodeURIComponent(projectId)}`);
+    },
+    [router]
+  );
+
   const createChat = useCallback(
-    async (projectId: string) => {
+    async (projectId: string, firstMessage?: ComposerSubmitData) => {
       try {
         const conversation =
           await createConversationMutation.mutateAsync(projectId);
+        if (firstMessage)
+          firstMessages.current.set(conversation.id, firstMessage);
         setExpandedProjectIds((prev) => new Set(prev).add(projectId));
         router.push(dashboardConversationPath(projectId, conversation.id));
+        return true;
       } catch (error) {
         toast.error(
           error instanceof Error ? error.message : "Unable to create chat"
         );
+        return false;
       }
     },
     [createConversationMutation, router]
   );
+
+  const takeFirstMessage = useCallback((conversationId: string) => {
+    const firstMessage = firstMessages.current.get(conversationId);
+    firstMessages.current.delete(conversationId);
+    return firstMessage;
+  }, []);
 
   const deleteChat = useCallback(
     async (projectId: string, sessionId: string) => {
@@ -238,7 +264,9 @@ export function DashboardProjectsProvider({
       activeSessionId,
       activeProjectId,
       toggleProject,
+      openNewChat,
       createChat,
+      takeFirstMessage,
       deleteChat,
       deleteProject,
       openKnowledgeBase,
@@ -251,7 +279,9 @@ export function DashboardProjectsProvider({
       activeSessionId,
       activeProjectId,
       toggleProject,
+      openNewChat,
       createChat,
+      takeFirstMessage,
       deleteChat,
       deleteProject,
       openKnowledgeBase,

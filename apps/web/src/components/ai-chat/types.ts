@@ -27,6 +27,11 @@ export interface ComposerAttachment {
   status: AttachmentStatus;
 }
 
+export interface ProjectInfo {
+  id: string;
+  name: string;
+}
+
 export interface ComposerSubmitData {
   text: string;
   model: Model;

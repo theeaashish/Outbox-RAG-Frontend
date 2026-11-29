@@ -56,7 +56,7 @@ export function DashboardSidebar({
     retryProjects,
     activeSessionId,
     toggleProject,
-    createChat,
+    openNewChat,
     deleteChat,
     deleteProject,
   } = useDashboardProjects();
@@ -113,6 +113,14 @@ export function DashboardSidebar({
   const handleNavigateSession = useCallback(() => {
     if (mobile) onClose?.();
   }, [mobile, onClose]);
+
+  const handleNewChat = useCallback(
+    (projectId: string) => {
+      openNewChat(projectId);
+      handleNavigateSession();
+    },
+    [openNewChat, handleNavigateSession]
+  );
 
   const visibleProjects = useMemo(
     () => filterProjects(projects, query),
@@ -296,7 +304,7 @@ export function DashboardSidebar({
                   collapsed={collapsed}
                   activeSessionId={activeSessionId}
                   onToggle={toggleProject}
-                  onNewChat={createChat}
+                  onNewChat={handleNewChat}
                   onNavigateSession={handleNavigateSession}
                   onDeleteSession={deleteChat}
                   onDeleteProject={deleteProject}
