@@ -23,6 +23,8 @@ interface MessageActionsProps {
   rating?: FeedbackRating | null;
   /** Resubmits the user prompt that produced this reply. */
   onRetry?: () => void;
+  /** Fade actions until hover/focus on historical assistant turns. */
+  quiet?: boolean;
   className?: string;
 }
 
@@ -41,6 +43,7 @@ export function MessageActions({
   conversationId,
   rating,
   onRetry,
+  quiet = false,
   className,
 }: MessageActionsProps) {
   const [copied, setCopied] = useState(false);
@@ -80,12 +83,16 @@ export function MessageActions({
     feedbackMutation.mutate(rating === next ? null : next);
   }
 
+  const hideUntilHover = quiet && selectedRating == null;
+
   return (
     <div
       role="group"
       aria-label="Response actions"
       className={cx(
-        "mt-2 flex items-center gap-0.5 animate-in fade-in duration-200",
+        "flex items-center gap-0.5 animate-in fade-in duration-200 transition-opacity",
+        hideUntilHover &&
+          "sm:opacity-0 sm:group-hover/turn:opacity-100 sm:group-focus-within/turn:opacity-100",
         className
       )}
     >

@@ -1,11 +1,11 @@
 "use client";
 
-import { memo, useCallback, useState } from "react";
+import { memo, useCallback, useId, useState } from "react";
 import type { ChatMessage } from "@/features/chat";
 import { retryableAssistantMessageId } from "./assistant-turn";
 import { ChatMarkdown } from "./chat-markdown";
 import { MessageActions } from "./message-actions";
-import { SourcesDrawer } from "./sources-drawer";
+import { SourcesPanel, SourcesTrigger } from "./sources-drawer";
 
 interface ConversationTranscriptProps {
   conversationId?: string;
@@ -36,6 +36,14 @@ export function ConversationTranscript({
   const retryMessageId =
     onRetry && !runInFlight ? retryableAssistantMessageId(messages) : null;
 
+  let latestAssistantId: string | null = null;
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    if (messages[i]?.role === "assistant") {
+      latestAssistantId = messages[i]!.id;
+      break;
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6">
       {messages.map((message) => (
@@ -43,6 +51,7 @@ export function ConversationTranscript({
           key={message.id}
           conversationId={conversationId}
           message={message}
+          isLatestAssistant={message.id === latestAssistantId}
           onRetry={message.id === retryMessageId ? onRetry : undefined}
         />
       ))}
@@ -53,6 +62,7 @@ export function ConversationTranscript({
 interface MessageBubbleProps {
   conversationId?: string;
   message: ChatMessage;
+  isLatestAssistant: boolean;
   onRetry?: (messageId: string) => void;
 }
 
@@ -60,11 +70,18 @@ const MessageBubble = memo(
   function MessageBubble({
     conversationId,
     message,
+    isLatestAssistant,
     onRetry,
   }: MessageBubbleProps) {
     const assistant = message.role === "assistant";
     const isStreaming = message.status === "streaming";
     const sources = message.sources;
+    const citedSources = sources.filter((s) => Boolean(s.is_cited));
+    const hasCitedSources = citedSources.length > 0;
+    const showActions = !isStreaming && Boolean(message.content);
+    const showFooterBar = hasCitedSources || showActions;
+
+    const sourcesPanelId = useId();
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [highlightedCitation, setHighlightedCitation] = useState<
       number | null
@@ -76,7 +93,7 @@ const MessageBubble = memo(
     }, []);
 
     return (
-      <div className={assistant ? "w-full" : "flex justify-end"}>
+      <div className={assistant ? "group/turn w-full" : "flex justify-end"}>
         {assistant ? (
           <div className="w-full text-sm leading-relaxed text-zinc-800 dark:text-zinc-200">
             {message.content ? (
@@ -87,35 +104,70 @@ const MessageBubble = memo(
                 onSelectSource={handleSelectSource}
               />
             ) : isStreaming ? (
-              <span className="inline-flex items-center gap-1 py-1 text-zinc-400 dark:text-zinc-500">
-                <span className="size-1.5 animate-pulse rounded-full bg-current" />
-                <span className="size-1.5 animate-pulse rounded-full bg-current [animation-delay:200ms]" />
-                <span className="size-1.5 animate-pulse rounded-full bg-current [animation-delay:400ms]" />
-              </span>
+              <div
+                className="inline-flex items-center gap-2 py-1 text-xs font-medium text-zinc-500 dark:text-zinc-400"
+                role="status"
+                aria-live="polite"
+              >
+                <span
+                  className="inline-flex items-center gap-1"
+                  aria-hidden="true"
+                >
+                  <span className="size-1.5 animate-pulse rounded-full bg-accent-500" />
+                  <span className="size-1.5 animate-pulse rounded-full bg-accent-500 [animation-delay:200ms]" />
+                  <span className="size-1.5 animate-pulse rounded-full bg-accent-500 [animation-delay:400ms]" />
+                </span>
+                <span>
+                  {sources.length > 0
+                    ? "Synthesizing answer…"
+                    : "Searching sources…"}
+                </span>
+              </div>
             ) : null}
 
-            {sources.some((s) => Boolean(s.is_cited)) ? (
-              <SourcesDrawer
+            {showFooterBar ? (
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                {hasCitedSources ? (
+                  <SourcesTrigger
+                    count={citedSources.length}
+                    open={drawerOpen}
+                    panelId={sourcesPanelId}
+                    onToggle={() => setDrawerOpen((prev) => !prev)}
+                  />
+                ) : null}
+
+                {hasCitedSources && showActions ? (
+                  <span
+                    aria-hidden="true"
+                    className="hidden h-3.5 w-px bg-zinc-200 sm:inline-block dark:bg-zinc-800"
+                  />
+                ) : null}
+
+                {showActions ? (
+                  <MessageActions
+                    messageId={message.id}
+                    conversationId={conversationId}
+                    rating={message.feedback}
+                    content={message.content}
+                    quiet={!isLatestAssistant}
+                    onRetry={onRetry ? () => onRetry(message.id) : undefined}
+                  />
+                ) : null}
+              </div>
+            ) : null}
+
+            {hasCitedSources ? (
+              <SourcesPanel
                 messageId={message.id}
-                sources={sources}
+                panelId={sourcesPanelId}
+                sources={citedSources}
                 open={drawerOpen}
-                onOpenChange={setDrawerOpen}
                 highlightedCitation={highlightedCitation}
-              />
-            ) : null}
-
-            {!isStreaming && message.content ? (
-              <MessageActions
-                messageId={message.id}
-                conversationId={conversationId}
-                rating={message.feedback}
-                content={message.content}
-                onRetry={onRetry ? () => onRetry(message.id) : undefined}
               />
             ) : null}
           </div>
         ) : (
-          <div className="max-w-[80%] whitespace-pre-wrap rounded-3xl bg-zinc-100/90 px-4 py-2.5 text-sm leading-relaxed text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
+          <div className="max-w-[80%] wrap-anywhere whitespace-pre-wrap rounded-3xl bg-zinc-100/90 px-4 py-2.5 text-sm leading-relaxed text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
             {message.content}
           </div>
         )}
@@ -124,6 +176,7 @@ const MessageBubble = memo(
   },
   (prev, next) =>
     prev.conversationId === next.conversationId &&
+    prev.isLatestAssistant === next.isLatestAssistant &&
     prev.message.id === next.message.id &&
     prev.message.content === next.message.content &&
     prev.message.status === next.message.status &&

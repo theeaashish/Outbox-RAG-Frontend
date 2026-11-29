@@ -26,8 +26,8 @@ export const CitationPill = memo(function CitationPill({
         delay={120}
         closeDelay={150}
         className={cx(
-          "inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-lg text-[10px] font-mono font-medium leading-none align-baseline mx-0.5 select-none transition-all cursor-pointer",
-          "bg-accent-50 text-accent-700 ring-1 ring-accent-200/70 hover:bg-accent-100 hover:text-accent-800 active:scale-95",
+          "inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-md text-[10px] font-mono font-medium leading-none align-[0.06em] select-none transition-colors cursor-pointer",
+          "bg-accent-50/90 text-accent-700 ring-1 ring-accent-200/80 hover:bg-accent-100 hover:text-accent-800 active:scale-95",
           "dark:bg-accent-950/60 dark:text-accent-300 dark:ring-accent-800/60 dark:hover:bg-accent-900/80 dark:hover:text-accent-200",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
         )}
