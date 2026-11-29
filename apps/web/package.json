@@ -10,7 +10,7 @@
     "lint:fix": "eslint src --config eslint.config.mjs --fix",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun ../../node_modules/@typescript/native/bin/tsc --noEmit"
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "^4.3.0",
@@ -44,6 +44,6 @@
     "eslint": "^9.39.1",
     "prettier": "^3.8.4",
     "tailwindcss": "^4.3.0",
-    "typescript": "^5.9.3"
+    "typescript": "^6.0.3"
   }
 }

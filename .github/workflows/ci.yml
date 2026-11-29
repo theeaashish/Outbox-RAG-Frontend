@@ -2,12 +2,14 @@ name: CI
 
 on:
   pull_request:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 env:
@@ -15,6 +17,7 @@ env:
   TURBO_TEAM: ${{ vars.TURBO_TEAM }}
   SKIP_ENV_VALIDATION: true
   FORCE_COLOR: 3
+  TURBO_FILTER: ${{ github.event_name == 'pull_request' && '...[origin/main]' || '*' }}
 
 jobs:
   lint:
@@ -29,8 +32,8 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
 
-      - name: Run lint (Changed Packages)
-        run: bun turbo run lint --filter="...[origin/main]"
+      - name: Run lint
+        run: bun turbo run lint --filter="$TURBO_FILTER"
 
   format:
     name: Format
@@ -44,8 +47,8 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
 
-      - name: Run format (Changed Packages)
-        run: bun turbo run format --filter="...[origin/main]"
+      - name: Run format
+        run: bun turbo run format --filter="$TURBO_FILTER"
 
   test:
     name: Test
@@ -59,8 +62,8 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
 
-      - name: Run tests (Changed Packages)
-        run: bun turbo run test --filter="...[origin/main]"
+      - name: Run tests
+        run: bun turbo run test --filter="$TURBO_FILTER"
 
       - name: Upload coverage reports
         uses: actions/upload-artifact@v4
@@ -73,7 +76,6 @@ jobs:
   typecheck:
     name: Type Check
     runs-on: ubuntu-latest
-    needs: [lint, format]
     steps:
       - name: Checkout
         uses: actions/checkout@v4

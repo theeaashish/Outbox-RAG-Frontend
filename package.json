@@ -31,11 +31,12 @@
     "@changesets/cli": "^2.29.8",
     "@repo/prettier-config": "workspace:*",
     "@types/node": "^25.9.2",
+    "@typescript/native": "npm:typescript@^7.0.2",
     "husky": "^9.1.7",
     "lint-staged": "^17.0.7",
     "prettier": "^3.8.4",
     "turbo": "^2.10.12",
-    "typescript": "^5.9.3"
+    "typescript": "^6.0.3"
   },
   "prettier": "@repo/prettier-config",
   "packageManager": "bun@1.4.0",
