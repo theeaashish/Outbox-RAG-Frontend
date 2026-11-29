@@ -1,145 +1,65 @@
-# 🚀 Ultimate Turborepo Starter Kit
+# Outbox RAG Frontend
 
-Welcome to the **Ultimate Turborepo Starter Kit**! This monorepo is designed to provide a scalable, high-performance foundation for your next big project. It comes pre-configured with the latest technologies and best practices.
+Outbox is a workspace for asking questions about your PDFs. Organize documents into projects, chat with an indexed knowledge base, and inspect the sources cited in each answer.
 
-## 📦 What's Inside?
+![Outbox dashboard showing the Learn SQL project, its conversation history, and a new chat with five indexed PDFs](docs/images/dashboard.png)
 
-This starter kit includes a powerful combination of tools and configurations:
+## Features
 
-### 🏗️ Apps & Packages
+- **Project workspaces** keep each knowledge base and its conversations together. Use Quick Search in the sidebar to find projects and chats.
+- **PDF ingestion** lets you upload documents and track their indexing status in the Knowledge Base panel.
+- **Streaming chat** shows answers as they arrive and lets you choose among the models available from the API.
+- **Source citations** let you inspect the document excerpts behind an answer through inline citations and the Sources panel.
 
-- **`apps/web`**: A [Next.js 16](https://nextjs.org/) application (App Router) with Tailwind CSS v4.
-- **`packages/ui`**: A shared React component library using **Shadcn UI** primitives and Tailwind CSS.
-- **`packages/database`**: A type-safe database client using **Prisma 7** and PostgreSQL.
-- **`tooling/typescript`**: Shared `tsconfig.json` configurations.
-- **`tooling/eslint-config`**: Shared ESLint configurations.
-- **`tooling/prettier-config`**: Shared Prettier configurations.
+## Local development
 
-### 🛠️ Tech Stack
+You’ll need Bun 1.4 or newer, Node.js 24, and a running Outbox API. For a local backend, follow the setup guide and start the API, Celery worker, and scheduler so uploaded PDFs can be indexed. [Outbox RAG backend setup](https://github.com/theeaashish/Outbox-RAG#8-local-development-setup)
 
-- **Monorepo Manager**: [Turborepo](https://turbo.build/) (v2)
-- **Package Manager**: [Bun](https://bun.sh/)
-- **Framework**: [Next.js](https://nextjs.org/)
-- **Database ORM**: [Prisma](https://www.prisma.io/) (v7)
-- **Styling**: [Tailwind CSS](https://tailwindcss.com/) (v4)
-- **Linting & Formatting**: [ESLint](https://eslint.org/) & [Prettier](https://prettier.io/)
+1. Clone the frontend and install its dependencies.
 
----
+   ```bash
+   git clone https://github.com/theeaashish/Outbox-RAG-Frontend.git
+   cd Outbox-RAG-Frontend
+   bun install
+   ```
 
-## 🚀 Getting Started
+2. Create `apps/web/.env.local` with the API’s base URL. Use the same hostname for the frontend and API in local development so session cookies work across ports.
 
-### Prerequisites
+   ```dotenv
+   NEXT_PUBLIC_API_URL=http://localhost:8000
+   ```
 
-- **Node.js**: >= 20.x
-- **Bun**: >= 1.4.x
-- **PostgreSQL**: Running locally or via a provider (e.g., Neon, Supabase).
+   If the API uses a custom session cookie name, set `SESSION_COOKIE_NAME` to the same value. If you use a custom frontend origin, add it to the backend’s `CORS_ORIGINS`.
 
-### 1️⃣ Installation
+3. Start the frontend from the repository root.
 
-Clone the repository and install dependencies:
+   ```bash
+   bun run dev:next
+   ```
 
-```bash
-git clone https://github.com/theeaashish/turborepo-starter.git
-cd turborepo-starter
-bun install
-```
+   Open [http://localhost:3000](http://localhost:3000), create an account, and start a project. Upload a PDF, wait for it to be indexed, then ask a question and open a citation in the answer.
 
-### 2️⃣ Environment Setup
+## Repository layout
 
-Create a `.env` file in `packages/database`:
+The app uses Next.js App Router, React, and TypeScript. Tailwind CSS styles the interface, TanStack Query manages API state, and TanStack AI handles streaming chat. Bun and Turborepo manage the workspace.
 
-```bash
-# packages/database/.env
-DATABASE_URL="postgresql://user:password@localhost:5432/mydb"
-```
+| Path                    | Purpose                                                       |
+| ----------------------- | ------------------------------------------------------------- |
+| `apps/web/src/app`      | Landing page, authentication routes, and dashboard            |
+| `apps/web/src/features` | API integrations for auth, projects, documents, and chat      |
+| `packages/ui`           | Shared React components and theme styles                      |
+| `packages/env`          | Environment variable schemas                                  |
+| `tooling`               | Shared TypeScript, ESLint, Prettier, and Vitest configuration |
 
-### 3️⃣ Database Setup
+## Commands
 
-Generate the Prisma client:
+Run these from the repository root.
 
-```bash
-bun run db:generate
-```
-
-### 4️⃣ Run Development Server
-
-Start the development server for all apps:
-
-```bash
-bun run dev
-```
-
-The web app will be available at `http://localhost:3000`.
-
----
-
-## 📜 Scripts & Commands
-
-| Command               | Description                                                              |
-| :-------------------- | :----------------------------------------------------------------------- |
-| `bun run dev`         | Start the development server for all apps.                               |
-| `bun run build`       | Build all apps and packages.                                             |
-| `bun run lint`        | Run linting across the monorepo.                                         |
-| `bun run format`      | Format code using Prettier.                                              |
-| `bun run typecheck`   | Run TypeScript type checking.                                            |
-| `bun run db:generate` | Generate Prisma client (run in `packages/database` or root with filter). |
-| `bun run clean`       | Clean `node_modules` and `.turbo` caches.                                |
-
----
-
-## 🏗️ Project Structure
-
-```
-.
-├── apps
-│   └── web                 # Next.js application
-├── packages
-│   ├── database            # Prisma schema and client
-│   └── ui                  # Shared UI components
-├── tooling
-│   ├── eslint-config       # Shared ESLint configs
-│   ├── prettier-config     # Shared Prettier configs
-│   └── typescript          # Shared TS configs
-├── turbo.json              # Turborepo pipeline config
-└── package.json            # Root scripts and dependencies
-```
-
-## 💡 Best Practices
-
-### Caching
-
-Turborepo caches the output of your tasks (`build`, `lint`, etc.). If you run a task again without changing inputs, it will replay the output instantly.
-
-### Pipelines
-
-The `turbo.json` file defines the task pipeline. Tasks like `build` depend on their dependencies being built first (`^build`).
-
-### Database
-
-The `database` package exports a singleton `prisma` instance. Import it in your apps like this:
-
-```ts
-import { prisma } from "@repo/database";
-```
-
-### UI Components
-
-The `ui` package exports shared components. Import them like this:
-
-```tsx
-import { Button } from "@repo/ui/components/ui/button";
-```
-
----
-
-## 🤝 Contributing
-
-1.  Fork the repository.
-2.  Create a new branch (`git checkout -b feature/amazing-feature`).
-3.  Commit your changes (`git commit -m 'Add some amazing feature'`).
-4.  Push to the branch (`git push origin feature/amazing-feature`).
-5.  Open a Pull Request.
-
----
-
-Made with ❤️ by Aashish Joshi
+| Command             | Purpose                           |
+| ------------------- | --------------------------------- |
+| `bun run dev:next`  | Start the Next.js development app |
+| `bun run build`     | Build the workspace               |
+| `bun run lint`      | Run ESLint across workspaces      |
+| `bun run typecheck` | Check TypeScript types            |
+| `bun run test`      | Run workspace test scripts        |
+| `bun run format`    | Check workspace formatting        |
