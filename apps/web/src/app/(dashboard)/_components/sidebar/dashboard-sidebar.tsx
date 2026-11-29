@@ -2,7 +2,6 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   RiAddLine,
   RiCloseLine,
@@ -37,18 +36,7 @@ import { QuickSearch } from "./quick-search";
 import { useHotkey } from "@/app/(dashboard)/_hooks/use-hotkey";
 import { NewProjectDialog } from "@/app/(dashboard)/_components/new-project/new-project-dialog";
 import { useCurrentUser, useLogout } from "@/features/auth";
-
-function getUserDisplay(user: { name: string | null; email: string } | null) {
-  const name = user?.name?.trim() || user?.email?.split("@")[0] || "Account";
-  const email = user?.email ?? "";
-  const parts = name.split(/\s+/).filter(Boolean);
-  const initials =
-    parts.length >= 2
-      ? `${parts[0]![0]}${parts[1]![0]}`.toUpperCase()
-      : name.slice(0, 2).toUpperCase();
-
-  return { name, email, initials };
-}
+import { getUserDisplay } from "@/features/auth/user-display";
 
 export interface DashboardSidebarProps {
   mobile?: boolean;
@@ -73,7 +61,6 @@ export function DashboardSidebar({
     deleteProject,
   } = useDashboardProjects();
 
-  const router = useRouter();
   const { user } = useCurrentUser();
   const logoutMutation = useLogout();
   const {
@@ -153,13 +140,13 @@ export function DashboardSidebar({
   const handleSignOut = useCallback(async () => {
     try {
       await logoutMutation.mutateAsync();
-      router.replace("/login");
+      window.location.replace("/login");
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Failed to sign out"
       );
     }
-  }, [logoutMutation, router]);
+  }, [logoutMutation]);
 
   return (
     <aside

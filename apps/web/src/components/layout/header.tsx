@@ -3,6 +3,8 @@
 import type { ComponentProps, ReactNode } from "react";
 import Link from "next/link";
 import { Button, Logo, useScroll, cn, ThemeToggle } from "@repo/ui";
+import { useCurrentUser } from "@/features/auth/hooks";
+import { AccountMenu } from "./account-menu";
 import { MobileNav } from "./mobile-nav";
 import { navLinks, type NavItem } from "./nav-links";
 
@@ -27,6 +29,8 @@ export function Header({
 }: HeaderProps) {
   const scrolled = useScroll(10);
   const isOverSky = overlay && !scrolled;
+  const auth = useCurrentUser();
+  const showGuestActions = auth.isAnonymous || (auth.isError && !auth.user);
 
   const defaultActions = (
     <>
@@ -39,7 +43,7 @@ export function Header({
             ? "border-white/25 bg-white/10 text-white hover:border-white/40 hover:bg-white/18 hover:text-white"
             : "border-zinc-200 bg-white text-zinc-900 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
         )}
-        render={<Link href="/login" />}
+        render={<Link href="/login" prefetch={false} />}
         nativeButton={false}
       >
         Sign In
@@ -51,7 +55,7 @@ export function Header({
           isOverSky &&
             "bg-white text-zinc-950 hover:bg-blue-50 hover:text-zinc-950 border-transparent shadow-xs"
         )}
-        render={<Link href="/register" />}
+        render={<Link href="/register" prefetch={false} />}
         nativeButton={false}
       >
         Get Started
@@ -70,7 +74,7 @@ export function Header({
       )}
       {...props}
     >
-      <nav className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4">
+      <nav className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-3 sm:px-4">
         {/* Left: Brand Logo */}
         <div className="flex flex-1 items-center justify-start">
           <Link
@@ -116,9 +120,21 @@ export function Header({
         </div>
 
         {/* Right: Actions and Mobile menu */}
-        <div className="flex flex-1 items-center justify-end gap-2">
+        <div className="flex flex-1 items-center justify-end gap-1 sm:gap-2">
+          {actions == null && auth.user && (
+            <>
+              <AccountMenu user={auth.user} overDarkSurface={isOverSky} />
+              <Button
+                size="sm"
+                render={<Link href="/dashboard" />}
+                nativeButton={false}
+              >
+                Dashboard
+              </Button>
+            </>
+          )}
           <div className="hidden md:flex items-center gap-2">
-            {actions ?? defaultActions}
+            {actions ?? (showGuestActions && defaultActions)}
             <ThemeToggle
               collapsed
               className={
@@ -138,6 +154,7 @@ export function Header({
           <MobileNav
             links={links}
             actions={actions}
+            showGuestActions={showGuestActions}
             overDarkSurface={isOverSky}
           />
         </div>

@@ -1,14 +1,16 @@
-import { apiClient, isApiError } from "@/lib/api";
+import { apiClient, type RequestOptions } from "@/lib/api/client";
+import { isApiError } from "@/lib/api/errors";
 import type { LoginInput, RegisterInput, User } from "./types";
 
 const AUTH_BASE_PATH = "/api/v1/auth";
 
 export async function getCurrentUser(
-  options: { signal?: AbortSignal } = {}
+  options: Pick<RequestOptions, "headers" | "redirect" | "signal"> = {}
 ): Promise<User | null> {
   try {
     return await apiClient.get<User>(`${AUTH_BASE_PATH}/me`, {
-      signal: options.signal,
+      ...options,
+      cache: "no-store",
     });
   } catch (error) {
     // 401 Unauthorized represents an anonymous / guest visitor, not an application failure

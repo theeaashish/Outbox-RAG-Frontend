@@ -22,7 +22,7 @@ export function LoginView() {
       toast.success("Welcome back!", {
         description: "Signed in successfully.",
       });
-      router.push(getSafeRedirectUrl());
+      router.replace(getSafeRedirectUrl());
     } catch (error) {
       toast.error("Sign in failed", {
         description:

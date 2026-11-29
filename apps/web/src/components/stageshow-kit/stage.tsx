@@ -488,7 +488,7 @@ export function Stage<S extends object>({
       });
     },
     [layout]
-  );  
+  );
 
   // Each run gets its own act (act.ts), bound to its own signal, so a
   // canceled run can never pick up the next run's signal and keep going.

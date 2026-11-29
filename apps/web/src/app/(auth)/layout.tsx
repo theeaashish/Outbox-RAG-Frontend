@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { AuthMediaCarousel, Logo, ThemeToggle } from "@repo/ui";
+import { AuthPageGuard } from "./_components/auth-page-guard";
 import { authCarouselSlides } from "./_components/auth-slides";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
@@ -20,7 +21,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         </header>
 
         <main className="my-auto flex w-full flex-col items-center justify-center py-4">
-          {children}
+          <AuthPageGuard>{children}</AuthPageGuard>
         </main>
 
         <footer className="flex shrink-0 items-center justify-between gap-4 text-xs text-text-tertiary">

@@ -9,12 +9,13 @@ export function DashboardAuthGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const auth = useCurrentUser();
+  const shouldRedirect = auth.isAnonymous && !auth.isFetching && !auth.isError;
 
   useEffect(() => {
-    if (auth.isAnonymous) {
+    if (shouldRedirect) {
       router.replace(`/login?from=${encodeURIComponent(pathname)}`);
     }
-  }, [auth.isAnonymous, pathname, router]);
+  }, [shouldRedirect, pathname, router]);
 
   if (auth.isError) {
     return (
@@ -38,7 +39,7 @@ export function DashboardAuthGuard({ children }: { children: ReactNode }) {
     );
   }
 
-  if (auth.isPending || (auth.isUnknown && !auth.isAnonymous)) {
+  if (auth.isUnknown || (auth.isAnonymous && auth.isFetching)) {
     return (
       <div className="flex h-screen items-center justify-center bg-zinc-100/70 text-sm text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
         Loading workspace...

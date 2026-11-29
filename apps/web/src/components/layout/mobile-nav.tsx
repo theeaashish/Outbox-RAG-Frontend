@@ -10,6 +10,7 @@ import { navLinks, type NavItem } from "./nav-links";
 export interface MobileNavProps {
   links?: NavItem[];
   actions?: ReactNode;
+  showGuestActions?: boolean;
   overDarkSurface?: boolean;
   className?: string;
 }
@@ -17,6 +18,7 @@ export interface MobileNavProps {
 export function MobileNav({
   links = navLinks,
   actions,
+  showGuestActions = true,
   overDarkSurface = false,
   className,
 }: MobileNavProps) {
@@ -41,14 +43,22 @@ export function MobileNav({
       <Button
         className="w-full rounded-lg border-zinc-200 bg-white text-xs font-medium text-zinc-900 shadow-xs hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
         variant="outline"
-        render={<Link href="/login" onClick={() => setOpen(false)} />}
+        render={
+          <Link href="/login" prefetch={false} onClick={() => setOpen(false)} />
+        }
         nativeButton={false}
       >
         Sign In
       </Button>
       <Button
         className="w-full rounded-lg text-xs font-medium"
-        render={<Link href="/register" onClick={() => setOpen(false)} />}
+        render={
+          <Link
+            href="/register"
+            prefetch={false}
+            onClick={() => setOpen(false)}
+          />
+        }
         nativeButton={false}
       >
         Get Started
@@ -104,9 +114,11 @@ export function MobileNav({
               ))}
             </div>
 
-            <div className="mt-12 flex flex-col gap-2">
-              {actions ?? defaultActions}
-            </div>
+            {(actions != null || showGuestActions) && (
+              <div className="mt-12 flex flex-col gap-2">
+                {actions ?? defaultActions}
+              </div>
+            )}
           </div>
         </Portal>
       )}
