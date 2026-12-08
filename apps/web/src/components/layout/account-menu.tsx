@@ -22,10 +22,10 @@ import { getUserDisplay } from "@/features/auth/user-display";
 
 export function AccountMenu({
   user,
-  overDarkSurface,
+  overSky,
 }: {
   user: User;
-  overDarkSurface: boolean;
+  overSky: boolean;
 }) {
   const { name, email, initials } = getUserDisplay(user);
   const logout = useLogout();
@@ -37,16 +37,16 @@ export function AccountMenu({
         className={cn(
           buttonVariants({ size: "lg", variant: "ghost" }),
           "h-10 min-w-10 gap-2 rounded-lg border-0 px-2 text-[13.5px] transition-colors focus-visible:ring-ring/70 motion-reduce:transition-none md:h-8",
-          overDarkSurface &&
-            "text-white/90 hover:bg-white/12 hover:text-white focus-visible:ring-white/65 aria-expanded:bg-white/12 aria-expanded:text-white dark:hover:bg-white/12"
+          overSky &&
+            "text-[#1d1d1f]/85 hover:bg-black/6 hover:text-[#1d1d1f] aria-expanded:bg-black/6 dark:text-white/90 dark:hover:bg-white/12 dark:hover:text-white dark:focus-visible:ring-white/65 dark:aria-expanded:bg-white/12 dark:aria-expanded:text-white"
         )}
       >
         <BoardAvatar
           size="sm"
           initials={initials}
           className={
-            overDarkSurface
-              ? "bg-white/18 text-white"
+            overSky
+              ? "bg-black/10 text-[#1d1d1f] dark:bg-white/18 dark:text-white"
               : "bg-muted text-foreground"
           }
           aria-hidden

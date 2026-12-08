@@ -11,7 +11,7 @@ export interface MobileNavProps {
   links?: NavItem[];
   actions?: ReactNode;
   showGuestActions?: boolean;
-  overDarkSurface?: boolean;
+  overSky?: boolean;
   className?: string;
 }
 
@@ -19,7 +19,7 @@ export function MobileNav({
   links = navLinks,
   actions,
   showGuestActions = true,
-  overDarkSurface = false,
+  overSky = false,
   className,
 }: MobileNavProps) {
   const [open, setOpen] = useState(false);
@@ -74,8 +74,8 @@ export function MobileNav({
         aria-label="Toggle navigation menu"
         className={cn(
           "md:hidden",
-          overDarkSurface &&
-            "border-white/25 bg-white/10 text-white hover:border-white/40 hover:bg-white/18 hover:text-white"
+          overSky &&
+            "border-black/12 bg-white/60 text-[#1d1d1f] backdrop-blur-sm hover:border-black/20 hover:bg-white/80 hover:text-[#1d1d1f] dark:border-white/25 dark:bg-white/10 dark:text-white dark:hover:border-white/40 dark:hover:bg-white/18 dark:hover:text-white"
         )}
         onClick={() => setOpen((prev) => !prev)}
         size="icon"
