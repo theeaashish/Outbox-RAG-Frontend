@@ -1,15 +1,36 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { BoardButton } from "@repo/ui";
-import { useCurrentUser } from "@/features/auth";
+import { AuthQueryClientContext, useCurrentUser } from "@/features/auth";
+import { createQueryClient } from "@/lib/query";
+
+function AuthenticatedWorkspace({ children }: { children: ReactNode }) {
+  const authQueryClient = useQueryClient();
+  const [workspaceQueryClient] = useState(createQueryClient);
+
+  useEffect(() => () => workspaceQueryClient.clear(), [workspaceQueryClient]);
+
+  return (
+    <AuthQueryClientContext value={authQueryClient}>
+      <QueryClientProvider client={workspaceQueryClient}>
+        {children}
+      </QueryClientProvider>
+    </AuthQueryClientContext>
+  );
+}
 
 export function DashboardAuthGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const auth = useCurrentUser();
-  const shouldRedirect = auth.isAnonymous && !auth.isFetching && !auth.isError;
+  const shouldRedirect =
+    auth.isFetchedAfterMount &&
+    auth.isAnonymous &&
+    !auth.isFetching &&
+    !auth.isError;
 
   useEffect(() => {
     if (shouldRedirect) {
@@ -39,7 +60,11 @@ export function DashboardAuthGuard({ children }: { children: ReactNode }) {
     );
   }
 
-  if (auth.isUnknown || (auth.isAnonymous && auth.isFetching)) {
+  if (
+    auth.isUnknown ||
+    !auth.isFetchedAfterMount ||
+    (auth.isAnonymous && auth.isFetching)
+  ) {
     return (
       <div className="flex h-screen items-center justify-center bg-zinc-100/70 text-sm text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
         Loading workspace...
@@ -55,8 +80,12 @@ export function DashboardAuthGuard({ children }: { children: ReactNode }) {
     );
   }
 
-  if (auth.isAuthenticated) {
-    return <>{children}</>;
+  if (auth.user?.id) {
+    return (
+      <AuthenticatedWorkspace key={auth.user.id}>
+        {children}
+      </AuthenticatedWorkspace>
+    );
   }
 
   return null;

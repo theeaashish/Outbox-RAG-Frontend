@@ -89,29 +89,39 @@ export function mapUiMessagesToChatMessages(
   messages: readonly UIMessage[],
   conversationId: string,
   {
+    committedMessageIds,
     activeAssistantId,
     activeSources,
     historyByMessageId,
   }: {
+    committedMessageIds?: ReadonlySet<string>;
     activeAssistantId: string | null;
     activeSources: ChatSource[];
     historyByMessageId: ReadonlyMap<string, Message>;
   }
 ): ChatMessage[] {
+  const isProvisionalAssistant = (message: UIMessage) =>
+    message.role === "assistant" &&
+    committedMessageIds !== undefined &&
+    !committedMessageIds.has(message.id);
+  const currentAssistantId =
+    activeAssistantId ?? messages.find(isProvisionalAssistant)?.id;
+
   return messages.flatMap((message) => {
     const content = message.parts
       .filter((part) => part.type === "text")
       .map((part) => part.content)
       .join("");
 
-    const isStreaming = Boolean(
-      activeAssistantId && message.id === activeAssistantId
-    );
+    const isStreaming = isProvisionalAssistant(message);
 
     // TanStack creates an empty runtime assistant before tokens arrive.
-    // If it is actively streaming, keep it so presentation can render typing dots.
-    // If it is not streaming and empty (e.g. pre-token error), filter it out.
-    if (message.role === "assistant" && content.length === 0 && !isStreaming) {
+    // Only the current assistant placeholder should render typing dots.
+    if (
+      message.role === "assistant" &&
+      content.length === 0 &&
+      (!isStreaming || message.id !== currentAssistantId)
+    ) {
       return [];
     }
 
@@ -124,7 +134,9 @@ export function mapUiMessagesToChatMessages(
         status: isStreaming ? ("streaming" as const) : ("complete" as const),
         conversationId,
         sources: isStreaming
-          ? activeSources
+          ? message.id === currentAssistantId
+            ? activeSources
+            : NO_SOURCES
           : (historyByMessageId.get(message.id)?.sources ?? NO_SOURCES),
         feedback: historyByMessageId.get(message.id)?.feedback,
       },

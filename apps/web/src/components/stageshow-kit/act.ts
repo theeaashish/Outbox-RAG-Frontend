@@ -15,6 +15,7 @@ import {
   type Target,
 } from "./measure";
 import { bezier } from "./ease";
+import type { createPlaybackClock } from "./playback-clock";
 import { clamp, easeInOutCubic, hash, warn } from "./util";
 
 // The touch dot lingers a beat after a lift, then goes
@@ -164,6 +165,7 @@ export interface ActEnv<S> {
   autoRef: Ref<((p: Point) => void) | null>;
   scaleRef: Ref<number>;
   speed: number;
+  playback: ReturnType<typeof createPlaybackClock>;
   layout: Layout;
   cursor?: { ripple?: boolean; style?: string };
   resolve: (t: Target) => Point;
@@ -191,6 +193,7 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
     autoRef,
     scaleRef,
     speed,
+    playback,
     layout,
     cursor,
     resolve,
@@ -206,30 +209,25 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
   const check = () => {
     if (signal.aborted) throw new Stopped();
   };
-  // Both clocks belong to this run. A settled wait releases its listener;
-  // abort cancels the pending work before another run can take over.
-  const pause = <T>(
-    schedule: (done: () => void) => T,
-    cancel: (id: T) => void
-  ) =>
+  // Abort removes scheduled work even when playback is paused.
+  const waitFor = (schedule: (done: () => void) => () => void) =>
     new Promise<void>((res, rej) => {
       check();
       const abort = () => {
-        cancel(id);
+        cancel();
         signal.removeEventListener("abort", abort);
         rej(new Stopped());
       };
-      const id = schedule(() => {
+      const cancel = schedule(() => {
         signal.removeEventListener("abort", abort);
         if (signal.aborted) rej(new Stopped());
         else res();
       });
       signal.addEventListener("abort", abort, { once: true });
     });
-  const frame = () =>
-    pause((done) => requestAnimationFrame(done), cancelAnimationFrame);
+  const frame = () => waitFor(playback.frame);
   const wait = (ms: number) =>
-    pause((done) => setTimeout(done, ms / speed), clearTimeout);
+    waitFor((done) => playback.wait(done, ms / speed));
   // Release transient DOM/ref state synchronously on abort. The guarded
   // finally call cannot then clear a new run's press or drag ownership.
   const own = (release: () => void) => {
@@ -244,11 +242,11 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
     return done;
   };
   const tween = async (ms: number, step: (t: number) => void) => {
-    const start = performance.now();
+    const start = playback.now();
     const dur = ms / speed;
     for (;;) {
       check();
-      const t = Math.min(1, (performance.now() - start) / dur);
+      const t = Math.min(1, (playback.now() - start) / dur);
       step(t);
       if (t === 1) return;
       await frame();

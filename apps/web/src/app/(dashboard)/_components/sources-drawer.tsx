@@ -40,6 +40,7 @@ export function SourcesDrawer({
         sources={citedSources}
         open={open}
         highlightedCitation={highlightedCitation}
+        scrollToHighlight
       />
     </div>
   );
@@ -89,15 +90,17 @@ export function SourcesPanel({
   sources,
   open,
   highlightedCitation,
+  scrollToHighlight = false,
 }: {
   messageId: string;
   panelId: string;
   sources: ChatSource[];
   open: boolean;
   highlightedCitation?: number | null;
+  scrollToHighlight?: boolean;
 }) {
   useEffect(() => {
-    if (!open || highlightedCitation == null) return;
+    if (!scrollToHighlight || !open || highlightedCitation == null) return;
 
     const raf = requestAnimationFrame(() => {
       document
@@ -105,7 +108,7 @@ export function SourcesPanel({
         ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
     return () => cancelAnimationFrame(raf);
-  }, [highlightedCitation, messageId, open]);
+  }, [highlightedCitation, messageId, open, scrollToHighlight]);
 
   if (sources.length === 0) return null;
 

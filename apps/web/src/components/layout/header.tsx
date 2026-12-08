@@ -74,7 +74,7 @@ export function Header({
       )}
       {...props}
     >
-      <nav className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-3 sm:px-4">
+      <nav className="mx-auto flex h-14 w-full max-w-265 items-center justify-between px-4 sm:px-6">
         {/* Left: Brand Logo */}
         <div className="flex flex-1 items-center justify-start">
           <Link

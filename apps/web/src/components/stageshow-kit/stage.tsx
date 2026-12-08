@@ -38,6 +38,7 @@ import {
 } from "./measure";
 import { StillContext, useReducedMotion } from "./reduced-motion";
 import { clock } from "./clock";
+import { createPlaybackClock } from "./playback-clock";
 import { clamp, easeInOutCubic, isDev, warn } from "./util";
 
 // The stage: fits a design-size scene into its container, runs the script
@@ -82,6 +83,8 @@ export interface StageProps<S> {
     idle?: number | false;
   };
   play?: Play;
+  /** Holds the current script position until playback resumes. */
+  paused?: boolean;
   /**
    * A second, smaller design for narrow containers. Below `below` px of
    * container width the stage uses this size, the render's `layout` argument
@@ -135,6 +138,7 @@ export function Stage<S extends object>({
   cursor,
   hover,
   play: playProp = "loop",
+  paused = false,
   compact,
   keys: keysAt = "bottom",
   palette = "accent",
@@ -176,6 +180,27 @@ export function Stage<S extends object>({
   const cursorRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const still = !script || reduced;
+  const [playback] = useState(createPlaybackClock);
+  const pausedRef = useRef(paused);
+  const syncPlaybackRef = useRef<(() => void) | null>(null);
+
+  useLayoutEffect(() => {
+    pausedRef.current = paused;
+    syncPlaybackRef.current?.();
+    if (!paused) return;
+
+    // The script clock cannot freeze CSS transitions already in flight.
+    const animations =
+      rootRef.current
+        ?.getAnimations?.({ subtree: true })
+        .filter((animation) => animation.playState === "running") ?? [];
+    animations.forEach((animation) => animation.pause());
+    return () => {
+      animations.forEach((animation) => {
+        if (animation.playState === "paused") animation.play();
+      });
+    };
+  }, [paused]);
 
   const [state, setState] = useState<S>(() =>
     still && poster ? poster : initial
@@ -353,22 +378,25 @@ export function Stage<S extends object>({
   const loopAt = useRef(0);
   const moved = useRef(false);
   const firstMove = useRef<number | null>(null);
-  const place = useCallback((p: Point) => {
-    if (
-      loopAt.current &&
-      !moved.current &&
-      Math.hypot(p.x - pos.current.x, p.y - pos.current.y) > 0.5
-    ) {
-      moved.current = true;
-      firstMove.current ??= performance.now() - loopAt.current;
-    }
-    pos.current = p;
-    active.current = performance.now();
-    const el = cursorRef.current;
-    if (!el) return;
-    el.style.transform = `translate(${p.x}px, ${p.y}px)`;
-    el.removeAttribute("data-idle");
-  }, []);
+  const place = useCallback(
+    (p: Point) => {
+      if (
+        loopAt.current &&
+        !moved.current &&
+        Math.hypot(p.x - pos.current.x, p.y - pos.current.y) > 0.5
+      ) {
+        moved.current = true;
+        firstMove.current ??= playback.now() - loopAt.current;
+      }
+      pos.current = p;
+      active.current = playback.now();
+      const el = cursorRef.current;
+      if (!el) return;
+      el.style.transform = `translate(${p.x}px, ${p.y}px)`;
+      el.removeAttribute("data-idle");
+    },
+    [playback]
+  );
 
   const resolve = useCallback((t: Target): Point => {
     // One target per layout, as cursor.at takes it
@@ -422,8 +450,42 @@ export function Stage<S extends object>({
     resetFrame.current = 0;
     rootRef.current?.removeAttribute("data-settling");
   }, []);
-  const reset = useCallback(
-    (glide = false) => {
+  // Each run gets its own act (act.ts), bound to its own signal, so a
+  // canceled run can never pick up the next run's signal and keep going.
+  const makeAct = useMemo(
+    () => (signal: AbortSignal) =>
+      createAct<S>(signal, {
+        rootRef,
+        cursorRef,
+        pos,
+        hovered,
+        kindRef,
+        keysRef,
+        dragging,
+        autoUsed,
+        autoRef,
+        scaleRef,
+        speed,
+        playback,
+        layout,
+        cursor,
+        resolve,
+        place,
+        remeasure,
+        ripple,
+        setState,
+        setKind,
+        setKeys,
+        setLastKeys,
+      }),
+    [resolve, place, speed, layout, playback] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
+  // Run the loop only while the stage is on screen and the tab is visible.
+  useEffect(() => {
+    const stage = rootRef.current!;
+
+    const reset = (glide = false) => {
       cancelReset();
       const id = glideId.current;
       dragging.current = false;
@@ -486,43 +548,8 @@ export function Stage<S extends object>({
         };
         step();
       });
-    },
-    [layout]
-  );
+    };
 
-  // Each run gets its own act (act.ts), bound to its own signal, so a
-  // canceled run can never pick up the next run's signal and keep going.
-  const makeAct = useMemo(
-    () => (signal: AbortSignal) =>
-      createAct<S>(signal, {
-        rootRef,
-        cursorRef,
-        pos,
-        hovered,
-        kindRef,
-        keysRef,
-        dragging,
-        autoUsed,
-        autoRef,
-        scaleRef,
-        speed,
-        layout,
-        cursor,
-        resolve,
-        place,
-        remeasure,
-        ripple,
-        setState,
-        setKind,
-        setKeys,
-        setLastKeys,
-      }),
-    [resolve, place, speed, layout] // eslint-disable-line react-hooks/exhaustive-deps
-  );
-
-  // Run the loop only while the stage is on screen and the tab is visible.
-  useEffect(() => {
-    const stage = rootRef.current!;
     if (still || !script) {
       reset();
       stage.removeAttribute("data-offscreen");
@@ -537,6 +564,12 @@ export function Stage<S extends object>({
     let onScreen = false;
     let hovering = false;
     let done = false;
+    const syncPlayback = () => {
+      const runIsOffscreen = ctrl !== null && (!onScreen || document.hidden);
+      playback.setPaused(pausedRef.current || runIsOffscreen);
+    };
+    syncPlaybackRef.current = syncPlayback;
+    syncPlayback();
 
     // Idle: a cursor waiting to start reads as a stuck one, so before its
     // first move it steps out of the shot. Once it has acted, resting to
@@ -544,53 +577,55 @@ export function Stage<S extends object>({
     // and never while it holds a press or rests on what it hovers.
     const idle = cursor?.idle ?? 4000;
     const LEAD = 1200;
-    let idleTimer = 0;
-    let revealTimer = 0;
+    let cancelIdle: (() => void) | undefined;
+    let cancelReveal: (() => void) | undefined;
     const watchIdle = () => {
-      window.clearInterval(idleTimer);
+      cancelIdle?.();
       if (!cursor || idle === false) return;
-      active.current = performance.now();
-      idleTimer = window.setInterval(() => {
+      active.current = playback.now();
+      const pollIdle = () => {
         const el = cursorRef.current;
         if (!el) return;
-        const now = performance.now();
+        const now = playback.now();
         if (!moved.current) {
           // Later loops know when it moves and handle it in beginLoop
           if (firstMove.current === null && now - active.current > LEAD)
             el.setAttribute("data-idle", "");
-          return;
-        }
-        if (
+        } else if (
           el.hasAttribute("data-pressed") ||
           rootRef.current?.querySelector("[data-hover]")
-        )
+        ) {
           active.current = now;
-        else if (now - active.current > idle) el.setAttribute("data-idle", "");
-      }, 150);
+        } else if (now - active.current > idle) {
+          el.setAttribute("data-idle", "");
+        }
+        cancelIdle = playback.wait(pollIdle, 150);
+      };
+      cancelIdle = playback.wait(pollIdle, 150);
     };
     const beginLoop = () => {
-      loopAt.current = performance.now();
+      loopAt.current = playback.now();
       moved.current = false;
-      window.clearTimeout(revealTimer);
+      cancelReveal?.();
       const el = cursorRef.current;
       const wait = firstMove.current;
       if (idle === false || !el || wait === null || wait <= LEAD) return;
       // A long opening wait: out now, back in just before the first move
       el.setAttribute("data-idle", "");
-      revealTimer = window.setTimeout(
+      cancelReveal = playback.wait(
         () => el.removeAttribute("data-idle"),
         wait - 400
       );
     };
     const unwatchIdle = () => {
-      window.clearInterval(idleTimer);
-      window.clearTimeout(revealTimer);
+      cancelIdle?.();
+      cancelReveal?.();
       loopAt.current = 0;
       cursorRef.current?.removeAttribute("data-idle");
     };
     const finishIdle = () => {
-      window.clearInterval(idleTimer);
-      window.clearTimeout(revealTimer);
+      cancelIdle?.();
+      cancelReveal?.();
       // A completed once scene cannot move again. Keep a hovered/pressed
       // cursor visible, or finish its existing idle delay with one timeout.
       // There is no reason to poll the held ending forever.
@@ -606,8 +641,8 @@ export function Stage<S extends object>({
       )
         return;
       const delay =
-        (moved.current ? idle : LEAD) - (performance.now() - active.current);
-      revealTimer = window.setTimeout(
+        (moved.current ? idle : LEAD) - (playback.now() - active.current);
+      cancelReveal = playback.wait(
         () => {
           if (!held()) el.setAttribute("data-idle", "");
         },
@@ -626,8 +661,9 @@ export function Stage<S extends object>({
       const act = makeAct(signal);
       (async () => {
         do {
-          beginLoop();
           try {
+            if (playback.paused) await act.wait(0);
+            beginLoop();
             await script(act);
           } catch (e) {
             if (e instanceof Stopped) return;
@@ -661,30 +697,22 @@ export function Stage<S extends object>({
       if (!done) reset(glide);
     };
 
-    const markOffscreen = () =>
-      stage.toggleAttribute("data-offscreen", !onScreen || document.hidden);
-    markOffscreen();
+    const updateVisibility = () => {
+      const visible = onScreen && !document.hidden;
+      const keepFrame = pausedRef.current && ctrl !== null;
+      stage.toggleAttribute("data-offscreen", !visible && !keepFrame);
+      if (!visible && !keepFrame) stop();
+      syncPlayback();
+      if (visible) start();
+    };
+    updateVisibility();
     const io = new IntersectionObserver(([entry]) => {
       if (!entry) return;
       onScreen = entry.isIntersecting;
-      // Off screen its CSS animations pause too, so nothing runs out of view
-      markOffscreen();
-      if (onScreen) {
-        start();
-      } else {
-        stop();
-      }
+      updateVisibility();
     });
     io.observe(root);
-    const onVisibility = () => {
-      markOffscreen();
-      if (document.hidden) {
-        stop();
-      } else {
-        start();
-      }
-    };
-    document.addEventListener("visibilitychange", onVisibility);
+    document.addEventListener("visibilitychange", updateVisibility);
     const enter = () => {
       hovering = true;
       start();
@@ -699,12 +727,13 @@ export function Stage<S extends object>({
     }
     return () => {
       io.disconnect();
-      document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("visibilitychange", updateVisibility);
       root.removeEventListener("pointerenter", enter);
       root.removeEventListener("pointerleave", leave);
       unwatchIdle();
       ctrl?.abort();
       ctrl = null;
+      syncPlaybackRef.current = null;
       autoRef.current = null;
       cancelReset();
     };

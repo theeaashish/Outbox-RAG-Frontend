@@ -1,5 +1,7 @@
 import type { Model } from "./constants";
 
+export type DataAttributes = Record<`data-${string}`, string | undefined>;
+
 export interface ChatModelOption {
   id: Model;
   label: string;

@@ -1,537 +1,630 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useState } from "react";
 import {
-  Activity,
-  ArrowUp,
-  Check,
-  ChevronRight,
-  FileCode2,
-  FileText,
-  MessageSquare,
-  Search,
-  ShieldCheck,
-} from "lucide-react";
-import { LogoIcon, useThemeMode } from "@repo/ui";
+  RiAddLine,
+  RiArrowRightLine,
+  RiArrowRightSLine,
+  RiFileCopyLine,
+  RiFilePdfLine,
+  RiFileTextLine,
+  RiFolder6Line,
+  RiFolderOpenLine,
+  RiPauseMiniFill,
+  RiPlayMiniFill,
+  RiRestartLine,
+  RiSearchLine,
+  RiSideBarFill,
+  RiThumbDownLine,
+  RiThumbUpLine,
+} from "@remixicon/react";
+import { BoardAvatar, LogoIcon, cx, useThemeMode } from "@repo/ui";
+import { AiChatComposer } from "@/components/ai-chat/ai-chat-composer";
+import type { ChatModelOption } from "@/components/ai-chat/types";
+import { panelSurfaceClassName } from "@/app/(dashboard)/_components/panel";
+import {
+  MatchScoreBadge,
+  SourcesPanel,
+  SourcesTrigger,
+} from "@/app/(dashboard)/_components/sources-drawer";
+import type { ChatSource } from "@/features/chat";
 import {
   Collapse,
-  Field,
   Stage,
+  useReducedMotion,
   Stream,
-  Text,
-  Window,
   type Act,
   type Layout,
 } from "@/components/stageshow-kit";
 import "./outbox-stage.css";
 
-const Q = "How does Outbox keep uploads durable?";
-const A =
-  "Uploads write both the Document row and OutboxEvent in one ACID transaction (<25ms). Workers then lock each job with a fencing token before committing 768d pgvector chunks.";
-const WORDS = A.split(" ").length;
+const Q1 = "How are PDF uploads indexed?";
+const A1_PREFIX =
+  "Each upload writes Document and OutboxEvent rows in one PostgreSQL transaction before background workers index 768d vectors into pgvector";
 
-const DOCS = [
-  { id: 1, name: "annual-report-2025.pdf", icon: "pdf", score: "0.94" },
-  { id: 2, name: "architecture-spec.md", icon: "md", score: "0.89" },
-  { id: 3, name: "pgvector-schema.sql", icon: "sql", score: null },
-] as const;
+const Q2 = "What prevents duplicate indexing?";
+const A2 =
+  "Workers claim each job with SELECT … FOR UPDATE and verify a UUID v4 fencing token before committing chunks.";
+const A2_WORDS = A2.split(" ").length;
 
-const CITATIONS = [
+const TURN2_SOURCES: ChatSource[] = [
   {
-    id: 1,
-    file: "annual-report-2025.pdf",
-    page: "p.12",
-    score: "0.942 cos",
-    provenance: "ACID tx · <25ms commit · chunk #12",
-    snippet:
-      "POST /documents validates the SHA-256 hash, persists the object, and commits Document + OutboxEvent in a single ACID transaction (<25ms).",
+    citation: 1,
+    is_cited: true,
+    document_id: "doc-2",
+    document_name: "architecture-spec.pdf",
+    chunk_index: 3,
+    page_start: 4,
+    score: 0.92,
   },
   {
-    id: 2,
-    file: "architecture-spec.md",
-    page: "p.4",
-    score: "0.891 cos",
-    provenance: "UUID v4 fencing token · FOR UPDATE",
-    snippet:
-      "Each ingestion worker claims a UUID v4 processing_token and verifies lease ownership via SELECT ... FOR UPDATE before committing chunks.",
+    citation: 2,
+    is_cited: true,
+    document_id: "doc-3",
+    document_name: "pgvector-schema.pdf",
+    chunk_index: 7,
+    page_start: 9,
+    score: 0.89,
   },
-] as const;
+];
 
-type PressTarget = "send" | "cite-1" | null;
+const STAGE_MODELS: readonly ChatModelOption[] = [
+  {
+    id: "gemini-2.5-flash",
+    label: "Gemini 2.5 Flash",
+    shortLabel: "Gemini 2.5",
+    description: "Fast grounded retrieval",
+  },
+];
+
+const noop = () => {};
 
 type SceneState = {
   focused: boolean;
   draft: string;
-  pressing: PressTarget;
-  hoveredCite: number | null;
   sent: boolean;
   status: "idle" | "routing" | "retrieved";
   phase: "idle" | "answer";
   words: number;
   sources: boolean;
-  inspected: number | null;
+  hoveredCite: number | null;
+  drawerOpen: boolean;
+  highlightedCitation: number | null;
   resetting: boolean;
 };
 
 const INITIAL_STATE: SceneState = {
   focused: false,
   draft: "",
-  pressing: null,
-  hoveredCite: null,
   sent: false,
   status: "idle",
   phase: "idle",
   words: 0,
   sources: false,
-  inspected: null,
+  hoveredCite: null,
+  drawerOpen: false,
+  highlightedCitation: null,
   resetting: false,
 };
 
 const POSTER_STATE: SceneState = {
   focused: false,
   draft: "",
-  pressing: null,
-  hoveredCite: null,
   sent: true,
   status: "retrieved",
   phase: "answer",
-  words: WORDS,
+  words: A2_WORDS,
   sources: true,
-  inspected: 1,
+  hoveredCite: null,
+  drawerOpen: true,
+  highlightedCitation: 1,
   resetting: false,
 };
 
 const REST = {
-  wide: { x: 874, y: 268 },
-  compact: { x: 308, y: 294 },
+  wide: { x: 960, y: 270 },
+  compact: { x: 318, y: 316 },
 };
+const WALKTHROUGH_CURSOR = { at: REST, style: "real", ripple: true } as const;
+const SEND_TARGET = {
+  "data-target": "send",
+  "data-cursor": "pointer",
+} as const;
 
 async function script(a: Act<SceneState>) {
-  // 1. Calm opening beat
-  await a.wait(420);
+  await a.wait(480);
 
-  // 2. Focus composer and type smoothly
-  await a.move({ at: "composer", x: 0.34, y: 0.5 });
+  await a.move({ at: "composer", x: 0.28, y: 0.45 });
   await a.click();
   await a.set({ focused: true });
-  await a.wait(120);
-  await a.type("draft", Q, { interval: 26 });
-  await a.wait(220);
-
-  // 3. Tactile send press (0.97 scale -> release -> send)
-  await a.move({ at: "send", x: 0.5, y: 0.5 });
   await a.wait(110);
-  await a.set({ pressing: "send" });
-  await a.click();
-  await a.wait(90);
+  await a.type("draft", Q2, { interval: 22 });
+  await a.wait(180);
+
+  await a.move({ at: "send", x: 0.5, y: 0.5 });
+  await a.click("send");
   await a.set({
-    pressing: null,
     sent: true,
     draft: "",
     focused: false,
     status: "routing",
   });
 
-  // 4. Retrieval shimmer beat
-  await a.wait(660);
+  await a.wait(640);
   await a.set({ status: "retrieved", phase: "answer" });
   await a.wait(120);
 
-  // 5. Stream grounded answer
-  for (let i = 1; i <= WORDS; i++) {
+  for (let i = 1; i <= A2_WORDS; i++) {
     a.put({ words: i });
-    await a.wait(30);
+    await a.wait(26);
   }
 
-  // 6. Staggered citation reveal
-  await a.wait(160);
+  await a.wait(150);
   await a.set({ sources: true });
-  await a.wait(360);
+  await a.wait(320);
 
-  // 7. Hover anticipation + tactile click on Citation 1
-  await a.move({ at: "cite-1", x: 0.5, y: 0.5 });
+  await a.move({ at: "cite-1", x: 0.85, y: 0.5 });
   await a.set({ hoveredCite: 1 });
-  await a.wait(160);
-  await a.set({ pressing: "cite-1" });
-  await a.click();
-  await a.wait(85);
-  await a.set({ pressing: null, inspected: 1 });
+  await a.wait(680);
 
-  // 8. Clear cursor to open space for reading
+  await a.click({ at: "cite-1", x: 0.85, y: 0.5 });
+  await a.set({
+    hoveredCite: null,
+    drawerOpen: true,
+    highlightedCitation: 1,
+  });
+
   await a.move("rest");
-  await a.set({ hoveredCite: null });
   await a.wait(2600);
 
-  // 9. Crisp popover exit + unified canvas exhale
-  await a.set({ inspected: null });
-  await a.wait(160);
+  // Let the drawer close before collapsing the answer and resetting the scene.
+  await a.set({ drawerOpen: false, highlightedCitation: null });
+  await a.wait(200);
   await a.set({ resetting: true });
-  await a.wait(270);
+  await a.wait(260);
   a.snap(INITIAL_STATE);
-  await a.wait(360);
+  await a.wait(400);
 }
 
-function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduced(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-
-  return reduced;
-}
-
-function Sidebar({ state }: { state: SceneState }) {
-  const retrievedIds = state.status === "retrieved" ? [1, 2] : [];
-  const activeIndex = state.inspected ? state.inspected - 1 : -1;
-
+function StaticActionIcons() {
   return (
-    <aside className="ob-sidebar" aria-label="Workspace navigation">
-      <div className="ob-brand">
-        <LogoIcon className="size-5 shrink-0" />
-        <Text className="ob-brand-name">Outbox</Text>
-      </div>
+    <div
+      className="flex items-center gap-0.5 text-zinc-400 dark:text-zinc-500"
+      aria-hidden="true"
+    >
+      <span className="flex size-6 items-center justify-center rounded-md">
+        <RiFileCopyLine className="size-3.5" />
+      </span>
+      <span className="flex size-6 items-center justify-center rounded-md">
+        <RiThumbUpLine className="size-3.5" />
+      </span>
+      <span className="flex size-6 items-center justify-center rounded-md">
+        <RiThumbDownLine className="size-3.5" />
+      </span>
+      <span className="flex size-6 items-center justify-center rounded-md">
+        <RiRestartLine className="size-3.5" />
+      </span>
+    </div>
+  );
+}
 
-      <div className="ob-nav-section">
-        <div className="ob-nav-label">Workspace</div>
-        <div className="ob-nav-item" data-active="true">
-          <MessageSquare size={14} strokeWidth={1.75} className="ob-nav-icon" />
-          <Text>Assistant</Text>
+function InlineCitationBadge({
+  citation,
+  active = false,
+  hovered = false,
+  targetName,
+}: {
+  citation: number;
+  active?: boolean;
+  hovered?: boolean;
+  targetName?: string;
+}) {
+  return (
+    <span
+      data-target={targetName}
+      data-cursor={targetName ? "pointer" : undefined}
+      data-hovered={hovered || undefined}
+      data-active={active || undefined}
+      className={cx(
+        "ob-cite-pill mx-0.5 inline-flex min-w-4 h-4 items-center justify-center rounded-md px-1 font-mono text-[10px] font-medium leading-none align-[0.08em] select-none transition-colors",
+        active
+          ? "bg-accent-600 text-white ring-1 ring-accent-600 dark:bg-accent-500 dark:ring-accent-500"
+          : "bg-accent-50/90 text-accent-700 ring-1 ring-accent-200/80 dark:bg-accent-950/60 dark:text-accent-300 dark:ring-accent-800/60"
+      )}
+    >
+      {citation}
+    </span>
+  );
+}
+
+function StageSidebar() {
+  return (
+    <aside
+      className={cx(
+        "flex h-full w-56 shrink-0 select-none flex-col justify-between p-3 text-left",
+        panelSurfaceClassName
+      )}
+      inert
+      aria-hidden="true"
+    >
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <div className="inline-flex items-center gap-2 px-1 py-0.5">
+            <LogoIcon className="size-5.5 shrink-0" />
+            <span className="text-[14px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+              Outbox
+            </span>
+          </div>
+          <span className="text-zinc-400">
+            <RiSideBarFill className="size-4.5 -scale-x-100" />
+          </span>
         </div>
-        <div className="ob-nav-item">
-          <FileText size={14} strokeWidth={1.75} className="ob-nav-icon" />
-          <Text>Documents</Text>
-          <Text className="ob-nav-count">3</Text>
+
+        <div className="flex h-8 items-center justify-between rounded-xl border border-zinc-200/80 bg-zinc-50/70 px-2.5 text-xs text-zinc-400 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-500">
+          <span className="inline-flex items-center gap-1.5">
+            <RiSearchLine className="size-3.5" />
+            <span>Search chats</span>
+          </span>
+          <kbd className="font-mono text-[10px] text-zinc-400/90">⌘L</kbd>
         </div>
-        <div className="ob-nav-item">
-          <Search size={14} strokeWidth={1.75} className="ob-nav-icon" />
-          <Text>Search</Text>
+
+        <div className="flex flex-col gap-0.5">
+          <div className="flex h-8 items-center gap-2 rounded-xl px-2 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+            <RiAddLine className="size-4 text-zinc-400" />
+            <span>New Project</span>
+          </div>
         </div>
-        <div className="ob-nav-item">
-          <Activity size={14} strokeWidth={1.75} className="ob-nav-icon" />
-          <Text>Ops</Text>
-        </div>
-      </div>
 
-      <div className="ob-nav-section">
-        <div className="ob-nav-label">Indexed sources</div>
+        <div className="flex flex-col gap-1 pt-0.5">
+          <span className="px-2 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+            Projects
+          </span>
 
-        <div className="ob-doc-list">
-          <span
-            className="ob-doc-rail"
-            data-visible={activeIndex >= 0}
-            style={{
-              transform: `translateY(${Math.max(0, activeIndex) * 32}px)`,
-            }}
-            aria-hidden="true"
-          />
+          <div className="flex flex-col gap-0.5">
+            <div className="flex h-8 items-center gap-2 rounded-xl px-2 text-xs font-medium text-zinc-700 dark:text-zinc-200">
+              <RiFolderOpenLine className="size-4 shrink-0 text-zinc-500" />
+              <span className="truncate">Research Docs</span>
+            </div>
 
-          {DOCS.map((doc) => {
-            const isHit = retrievedIds.includes(doc.id);
-            const isInspected = state.inspected === doc.id;
-
-            return (
-              <div
-                key={doc.id}
-                className="ob-doc-item"
-                data-hit={isHit}
-                data-inspected={isInspected}
-              >
-                <span className="ob-doc-icon" aria-hidden="true">
-                  {doc.icon === "sql" ? (
-                    <FileCode2 size={13} strokeWidth={1.7} />
-                  ) : (
-                    <FileText size={13} strokeWidth={1.7} />
-                  )}
+            <div className="ml-3 flex flex-col gap-0.5 border-l border-zinc-200/80 pl-2 dark:border-zinc-800">
+              <div className="flex h-7 items-center justify-between rounded-lg bg-linear-to-b from-accent-500 to-accent-600 px-2 text-xs font-medium text-white shadow-nav-selected">
+                <span className="truncate">Upload &amp; indexing</span>
+                <span className="shrink-0 pl-1 text-[10px] tabular-nums text-white/80">
+                  2m
                 </span>
-                <Text className="ob-doc-name">{doc.name}</Text>
-                {doc.score && (
-                  <span
-                    className="ob-doc-score"
-                    data-visible={isHit}
-                    aria-hidden="true"
-                  >
-                    {doc.score}
-                  </span>
-                )}
               </div>
-            );
-          })}
+              <div className="flex h-7 items-center justify-between rounded-lg px-2 text-xs text-zinc-500 dark:text-zinc-400">
+                <span className="truncate">Lease ownership</span>
+                <span className="shrink-0 pl-1 text-[10px] tabular-nums text-zinc-400">
+                  1h
+                </span>
+              </div>
+              <div className="mt-0.5 flex h-7 items-center gap-1.5 rounded-lg px-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+                <RiFilePdfLine className="size-3.5 shrink-0 text-rose-500" />
+                <span className="truncate">3 PDFs indexed</span>
+              </div>
+            </div>
+
+            <div className="mt-0.5 flex h-8 items-center gap-2 rounded-xl px-2 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+              <RiFolder6Line className="size-4 shrink-0 text-zinc-400" />
+              <span className="truncate">Compliance Audit</span>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Quiet engine status footer — anchors sidebar without badge clutter */}
-      <div className="ob-sidebar-footer">
-        <div className="ob-engine-row">
-          <span className="ob-engine-label">Outbox</span>
-          <span className="ob-engine-val">ACID · 0 lag</span>
-        </div>
-        <div className="ob-engine-row">
-          <span className="ob-engine-label">Index</span>
-          <span className="ob-engine-val">pgvector 768d</span>
+      <div className="flex items-center gap-2.5 rounded-xl bg-zinc-100/80 px-2.5 py-2 dark:bg-zinc-800/60">
+        <BoardAvatar
+          size="sm"
+          color="blue"
+          initials="JD"
+          className="bg-linear-to-b from-accent-500 to-accent-600 text-[11px] font-semibold text-white"
+        />
+        <div className="flex min-w-0 flex-col leading-tight">
+          <span className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
+            John Doe
+          </span>
+          <span className="truncate text-[10.5px] text-zinc-500 dark:text-zinc-400">
+            Engineering
+          </span>
         </div>
       </div>
     </aside>
   );
 }
 
-function Scene({ state, layout }: { state: SceneState; layout: Layout }) {
+function Scene({
+  state,
+  layout,
+  paused,
+  onTogglePause,
+  showPause,
+}: {
+  state: SceneState;
+  layout: Layout;
+  paused: boolean;
+  onTogglePause: () => void;
+  showPause: boolean;
+}) {
   const isCompact = layout === "compact";
-  const hasDraft = state.draft.length > 0;
-  const isStreaming = state.phase === "answer" && state.words < WORDS;
+  const isStreaming = state.phase === "answer" && state.words < A2_WORDS;
+  const composerStatus =
+    state.status === "routing"
+      ? "submitting"
+      : isStreaming
+        ? "streaming"
+        : "idle";
 
   return (
-    <Window className="ob-window">
-      <div className="ob-shell" data-compact={isCompact}>
-        {!isCompact && <Sidebar state={state} />}
+    <div
+      className={cx(
+        "ob-shell flex h-full w-full gap-2 overflow-hidden rounded-3xl border border-zinc-200/80 bg-zinc-100/80 p-2 text-left",
+        "dark:border-zinc-800/80 dark:bg-zinc-950/90"
+      )}
+    >
+      {!isCompact && <StageSidebar />}
 
-        <div className="ob-main">
-          <div className="ob-topbar">
-            <div className="ob-topbar-left">
-              <Text className="ob-topbar-muted">project-sea</Text>
-              <ChevronRight
-                size={12}
-                strokeWidth={1.8}
-                className="ob-topbar-sep"
-                aria-hidden="true"
-              />
-              <Text className="ob-topbar-title">Assistant</Text>
-            </div>
-
-            {/* Crossfading topbar status (never hard-snaps) */}
-            <div className="ob-topbar-status">
-              <span className="ob-status-dot" data-state={state.status} />
-              <span className="ob-topbar-status-stack">
-                <span
-                  className="ob-topbar-status-text"
-                  data-active={state.status !== "routing"}
-                >
-                  3 docs ready
+      <div
+        className={cx(
+          "relative flex min-w-0 flex-1 flex-col overflow-hidden",
+          panelSurfaceClassName
+        )}
+      >
+        <header className="flex h-11 shrink-0 select-none items-center justify-between gap-2 px-4 text-xs">
+          <div
+            className="flex min-w-0 items-center gap-1.5 text-zinc-500 dark:text-zinc-400"
+            inert
+          >
+            {!isCompact && (
+              <>
+                <span className="flex items-center gap-1.5 truncate font-medium text-zinc-600 dark:text-zinc-300">
+                  <RiFolderOpenLine className="size-3.5 shrink-0 text-zinc-400" />
+                  <span className="truncate">Research Docs</span>
                 </span>
-                <span
-                  className="ob-topbar-status-text"
-                  data-active={state.status === "routing"}
-                >
-                  Searching pgvector…
-                </span>
-              </span>
-            </div>
+                <RiArrowRightSLine
+                  className="size-3.5 shrink-0 text-zinc-400"
+                  aria-hidden="true"
+                />
+              </>
+            )}
+            <span className="truncate font-medium text-zinc-900 dark:text-zinc-100">
+              Upload &amp; indexing
+            </span>
           </div>
 
-          <div className="ob-viewport ob-mask">
-            {/* Serene opening state — crossfades out on send */}
-            <div
-              className="ob-empty"
-              data-visible={!state.sent && !state.resetting}
-              aria-hidden={state.sent}
-            >
-              <div className="ob-empty-mark">
-                <LogoIcon className="size-4" />
-              </div>
-              <Text className="ob-empty-title">Ask your indexed corpus</Text>
-              <Text className="ob-empty-sub">
-                3 documents · 231 pgvector chunks synced
-              </Text>
-            </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {showPause && (
+              <button
+                type="button"
+                onClick={onTogglePause}
+                aria-label={
+                  paused
+                    ? "Play product walkthrough"
+                    : "Pause product walkthrough"
+                }
+                className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-zinc-400 transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-zinc-100 hover:text-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 active:scale-95 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+              >
+                {paused ? (
+                  <RiPlayMiniFill
+                    className="size-4 translate-x-[0.5px]"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <RiPauseMiniFill className="size-4" aria-hidden="true" />
+                )}
+              </button>
+            )}
+          </div>
+        </header>
 
-            <div className="ob-thread" data-resetting={state.resetting}>
-              <Collapse open={state.sent} reveal="drop" from="below">
-                <div className="ob-turn">
-                  <div className="ob-user-row">
-                    <div className="ob-user-bubble">
-                      <Text>{Q}</Text>
+        <div
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
+          inert
+          aria-hidden="true"
+        >
+          <div className="mx-auto flex min-h-0 w-full max-w-150 flex-1 flex-col justify-center px-4 py-2 sm:px-6">
+            <div className="flex flex-col gap-5">
+              <Collapse open={!isCompact || !state.sent}>
+                <div className="flex flex-col gap-3">
+                  <div className="flex justify-end">
+                    <div className="max-w-[85%] rounded-3xl bg-zinc-100/90 px-4 py-2 text-[13.5px] leading-relaxed text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
+                      {Q1}
                     </div>
                   </div>
 
-                  {/* Assistant response with refined visual hierarchy */}
-                  <div className="ob-assistant">
-                    <div className="ob-telemetry" data-state={state.status}>
-                      <div
-                        className="ob-telemetry-layer"
-                        data-active={state.status === "routing"}
-                      >
-                        <Search
-                          size={13}
-                          strokeWidth={1.8}
-                          className="ob-telemetry-icon"
-                        />
-                        <span className="ob-shimmer-text">
-                          Searching 768d pgvector index…
-                        </span>
-                      </div>
-
-                      <div
-                        className="ob-telemetry-layer"
-                        data-active={state.status === "retrieved"}
-                      >
-                        <span className="ob-check-badge" aria-hidden="true">
-                          <Check size={10} strokeWidth={2.7} />
-                        </span>
-                        <Text className="ob-telemetry-label">
-                          Retrieved 2 grounded chunks
-                        </Text>
-                        <span className="ob-telemetry-meta">
-                          18ms · 0.942 cos
-                        </span>
-                      </div>
+                  <div className="w-full text-[13.5px] leading-relaxed text-zinc-800 dark:text-zinc-200">
+                    <p>
+                      {A1_PREFIX}
+                      <InlineCitationBadge citation={1} />.
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <SourcesTrigger
+                        count={1}
+                        open={false}
+                        panelId="stage-turn-1-sources"
+                        onToggle={noop}
+                      />
+                      <span className="h-3.5 w-px bg-zinc-200 dark:bg-zinc-800" />
+                      <StaticActionIcons />
                     </div>
-
-                    <Collapse open={state.phase === "answer"}>
-                      <div className="ob-answer-block">
-                        <p className="ob-answer-text">
-                          <Stream text={A} count={state.words} />
-                          <span
-                            className="ob-caret"
-                            data-visible={isStreaming}
-                            aria-hidden="true"
-                          />
-                        </p>
-
-                        <div
-                          className="ob-citations"
-                          data-visible={state.sources}
-                        >
-                          {CITATIONS.map((cite, idx) => {
-                            const isOpen = state.inspected === cite.id;
-                            const isHovered = state.hoveredCite === cite.id;
-                            const isPressed =
-                              state.pressing === `cite-${cite.id}`;
-
-                            return (
-                              <div
-                                key={cite.id}
-                                className="ob-cite-anchor"
-                                style={
-                                  {
-                                    "--ob-stagger": `${idx * 48}ms`,
-                                  } as CSSProperties
-                                }
-                              >
-                                <div
-                                  data-target={`cite-${cite.id}`}
-                                  className="ob-cite"
-                                  data-visible={state.sources}
-                                  data-hovered={isHovered}
-                                  data-pressed={isPressed}
-                                  data-active={isOpen}
-                                >
-                                  <span className="ob-cite-num">{cite.id}</span>
-                                  <span className="ob-cite-file">
-                                    {cite.file}
-                                  </span>
-                                  <span className="ob-cite-page">
-                                    {cite.page}
-                                  </span>
-                                </div>
-
-                                {/* Origin-aware translucent evidence card: opens below on wide, above on compact */}
-                                <div
-                                  className="ob-popover"
-                                  role="dialog"
-                                  aria-label={`Source ${cite.id}: ${cite.file}`}
-                                  data-open={isOpen}
-                                  data-align={idx === 0 ? "left" : "right"}
-                                  data-placement={isCompact ? "top" : "bottom"}
-                                >
-                                  <div className="ob-popover-head">
-                                    <span className="ob-popover-index">
-                                      {cite.id}
-                                    </span>
-                                    <span className="ob-popover-file">
-                                      {cite.file}
-                                    </span>
-                                    <span className="ob-popover-page">
-                                      {cite.page}
-                                    </span>
-                                    <span className="ob-popover-score">
-                                      {cite.score}
-                                    </span>
-                                  </div>
-                                  <blockquote className="ob-popover-snippet">
-                                    {cite.snippet}
-                                  </blockquote>
-                                  <div className="ob-popover-foot">
-                                    <ShieldCheck
-                                      size={11}
-                                      strokeWidth={2}
-                                      className="ob-popover-shield"
-                                    />
-                                    <span>{cite.provenance}</span>
-                                  </div>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </Collapse>
                   </div>
                 </div>
               </Collapse>
-            </div>
-          </div>
 
-          <div className="ob-composer-wrap">
-            <div
-              data-target="composer"
-              className="ob-composer"
-              data-focused={state.focused}
-            >
-              <Field
-                className="ob-field"
-                value={state.draft}
-                focused={state.focused}
-                placeholder="Ask about ingestion, leases, or embeddings…"
-              />
-              <div
-                data-target="send"
-                aria-hidden="true"
-                className="ob-send-btn"
-                data-ready={hasDraft}
-                data-pressed={state.pressing === "send"}
-              >
-                <ArrowUp size={14} strokeWidth={2.4} />
+              <div className="ob-turn-live" data-resetting={state.resetting}>
+                <Collapse open={state.sent} reveal="drop" from="below">
+                  <div className="flex flex-col gap-3">
+                    <div className="flex justify-end">
+                      <div className="max-w-[85%] rounded-3xl bg-zinc-100/90 px-4 py-2 text-[13.5px] leading-relaxed text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
+                        {Q2}
+                      </div>
+                    </div>
+
+                    <div className="relative w-full text-[13.5px] leading-relaxed text-zinc-800 dark:text-zinc-200">
+                      {state.status === "routing" && (
+                        <div className="inline-flex items-center gap-2 py-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                          <span className="inline-flex items-center gap-1">
+                            <span className="size-1.5 animate-pulse rounded-full bg-accent-500" />
+                            <span className="size-1.5 animate-pulse rounded-full bg-accent-500 [animation-delay:200ms]" />
+                            <span className="size-1.5 animate-pulse rounded-full bg-accent-500 [animation-delay:400ms]" />
+                          </span>
+                          <span>Searching sources…</span>
+                        </div>
+                      )}
+
+                      <Collapse open={state.phase === "answer"}>
+                        <div>
+                          <div className="relative">
+                            <p>
+                              <Stream text={A2} count={state.words} />
+                              {state.sources && (
+                                <>
+                                  {" "}
+                                  <InlineCitationBadge
+                                    citation={1}
+                                    targetName="cite-1"
+                                    hovered={state.hoveredCite === 1}
+                                    active={state.highlightedCitation === 1}
+                                  />
+                                  <InlineCitationBadge citation={2} />
+                                </>
+                              )}
+                            </p>
+
+                            <div
+                              className={cx(
+                                "ob-cite-popover absolute bottom-full left-0 z-20 mb-2 w-72 rounded-xl border border-zinc-200/80 bg-white p-3 text-xs shadow-lg",
+                                "dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                              )}
+                              data-open={state.hoveredCite === 1}
+                            >
+                              <div className="flex items-start gap-2">
+                                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                                  <RiFileTextLine className="size-3.5" />
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                                    architecture-spec.pdf
+                                  </p>
+                                  <div className="mt-1 flex items-center gap-1.5 text-[10px] text-zinc-500 dark:text-zinc-400">
+                                    <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-medium dark:bg-zinc-800">
+                                      Chunk 4
+                                    </span>
+                                    <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-medium dark:bg-zinc-800">
+                                      p. 4
+                                    </span>
+                                    <MatchScoreBadge score={0.92} />
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="mt-2 flex items-center justify-between border-t border-zinc-100 pt-2 text-[11px] font-medium text-accent-600 dark:border-zinc-800 dark:text-accent-400">
+                                <span>View in sources</span>
+                                <RiArrowRightLine className="size-3.5" />
+                              </div>
+                            </div>
+                          </div>
+
+                          {state.sources && (
+                            <div className="ob-fade-in">
+                              <div className="mt-2 flex flex-wrap items-center gap-2">
+                                <SourcesTrigger
+                                  count={TURN2_SOURCES.length}
+                                  open={state.drawerOpen}
+                                  panelId="stage-turn-2-sources"
+                                  onToggle={noop}
+                                />
+                                <span className="h-3.5 w-px bg-zinc-200 dark:bg-zinc-800" />
+                                <StaticActionIcons />
+                              </div>
+
+                              <SourcesPanel
+                                messageId="stage-turn-2"
+                                panelId="stage-turn-2-sources"
+                                sources={TURN2_SOURCES}
+                                open={state.drawerOpen}
+                                highlightedCitation={state.highlightedCitation}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      </Collapse>
+                    </div>
+                  </div>
+                </Collapse>
               </div>
             </div>
           </div>
-        </div>
 
-        <span
-          data-target="rest"
-          style={{
-            position: "absolute",
-            left: REST[layout].x,
-            top: REST[layout].y,
-          }}
-        />
+          <div className="mx-auto w-full max-w-150 shrink-0 px-4 pt-1 pb-3.5 sm:px-6 sm:pb-4">
+            <AiChatComposer
+              controlData={{
+                surface: {
+                  "data-target": "composer",
+                  "data-cursor": "ibeam",
+                  "data-stage-focused": state.focused ? "true" : undefined,
+                },
+                submitButton: SEND_TARGET,
+              }}
+              value={state.draft}
+              onChange={noop}
+              model="gemini-2.5-flash"
+              effort={1}
+              models={STAGE_MODELS}
+              status={composerStatus}
+              mode="chat"
+              project={{ id: "eng", name: "Research Docs" }}
+              placeholder={
+                isCompact ? "Ask…" : "Ask questions about your project PDFs…"
+              }
+              onSubmit={noop}
+              onCancel={noop}
+            />
+          </div>
+        </div>
       </div>
-    </Window>
+
+      <span
+        data-target="rest"
+        style={{
+          position: "absolute",
+          left: REST[layout].x,
+          top: REST[layout].y,
+        }}
+      />
+    </div>
   );
 }
 
 export function OutboxStage() {
   const theme = useThemeMode();
-  const reducedMotion = usePrefersReducedMotion();
+  const reducedMotion = useReducedMotion();
+  const [paused, setPaused] = useState(false);
 
   return (
     <div className="ob-stage" data-theme={theme}>
       <Stage<SceneState>
+        className="ob-tailwind"
         width={1060}
-        height={520}
-        compact={{ below: 640, width: 358, height: 420 }}
+        height={600}
+        compact={{ below: 640, width: 358, height: 504 }}
         theme={theme}
         greys="cool"
-        initial={reducedMotion ? POSTER_STATE : INITIAL_STATE}
+        initial={INITIAL_STATE}
         poster={POSTER_STATE}
         script={script}
-        cursor={{ at: REST, style: "real", ripple: true }}
+        paused={paused}
+        cursor={WALKTHROUGH_CURSOR}
         play="loop"
       >
-        {(state, _rect, layout) => <Scene state={state} layout={layout} />}
+        {(state, _rect, layout) => (
+          <Scene
+            state={state}
+            layout={layout}
+            paused={paused}
+            onTogglePause={() => setPaused((prev) => !prev)}
+            showPause={!reducedMotion}
+          />
+        )}
       </Stage>
     </div>
   );

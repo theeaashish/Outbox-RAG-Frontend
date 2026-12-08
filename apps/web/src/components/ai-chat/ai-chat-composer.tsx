@@ -34,6 +34,7 @@ import type {
   ComposerMode,
   ComposerStatus,
   ComposerSubmitData,
+  DataAttributes,
   ProjectInfo,
 } from "./types";
 import { useComposerAutosize } from "@/hooks/ai-chat/use-composer-autosize";
@@ -89,6 +90,10 @@ export interface AiChatComposerProps extends AddMenuProps {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  controlData?: {
+    surface?: DataAttributes;
+    submitButton?: DataAttributes;
+  };
 }
 
 const MODES: readonly { value: ComposerMode; label: string }[] = [
@@ -135,6 +140,7 @@ export const AiChatComposer = memo(function AiChatComposer({
   placeholder = "Ask me anything",
   disabled = false,
   className,
+  controlData,
 }: AiChatComposerProps) {
   const {
     isMultiline,
@@ -279,6 +285,7 @@ export const AiChatComposer = memo(function AiChatComposer({
         {/* Single CSS Grid container: morphs cleanly between 1-row pill and 2-row
             card without unmounting AddMenu, textarea, or ComposerActions. */}
         <div
+          {...controlData?.surface}
           ref={containerRef}
           onMouseDown={handleContainerMouseDown}
           className={cn(
@@ -352,6 +359,7 @@ export const AiChatComposer = memo(function AiChatComposer({
               onCancel={onCancel}
               onVoiceClick={onVoiceClick}
               models={models}
+              submitButtonData={controlData?.submitButton}
             />
           </div>
         </div>

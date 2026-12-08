@@ -4,6 +4,16 @@
 @source "../../node_modules/streamdown/dist/*.js";
 @source "../../node_modules/@streamdown/code/dist/*.js";
 
+html {
+  scroll-padding-block-start: 3.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 ::selection {
   background-color: color-mix(
     in oklab,
@@ -11,4 +21,45 @@
     transparent
   );
   color: inherit;
+}
+
+/* Keep initial opacity in the keyframe so reduced motion renders visible content. */
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes hero-stage-settle {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-enter-1 {
+    animation: hero-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+  }
+  .hero-enter-2 {
+    animation: hero-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) 90ms both;
+  }
+  .hero-enter-3 {
+    animation: hero-stage-settle 540ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
+  }
+  .hero-enter-4 {
+    animation: hero-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+  }
 }

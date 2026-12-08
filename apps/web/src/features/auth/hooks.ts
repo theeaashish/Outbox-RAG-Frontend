@@ -1,9 +1,23 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createContext, useContext } from "react";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { getCurrentUser, login, logout, logoutAll, register } from "./api";
 import { authKeys } from "./keys";
 import type { AuthStatus, LoginInput, RegisterInput } from "./types";
+
+export const AuthQueryClientContext = createContext<QueryClient | undefined>(
+  undefined
+);
+
+function useAuthQueryClient() {
+  return useQueryClient(useContext(AuthQueryClientContext));
+}
 
 /**
  * On-demand hook to retrieve the current user and authentication status.
@@ -14,12 +28,16 @@ import type { AuthStatus, LoginInput, RegisterInput } from "./types";
  * - isAuthenticated: boolean (User object present)
  */
 export function useCurrentUser() {
-  const query = useQuery({
-    queryKey: authKeys.currentUser(),
-    queryFn: ({ signal }) => getCurrentUser({ signal }),
-    staleTime: 0,
-    refetchOnWindowFocus: true,
-  });
+  const queryClient = useAuthQueryClient();
+  const query = useQuery(
+    {
+      queryKey: authKeys.currentUser(),
+      queryFn: ({ signal }) => getCurrentUser({ signal }),
+      staleTime: 0,
+      refetchOnWindowFocus: true,
+    },
+    queryClient
+  );
 
   const isUnknown = query.isPending || query.data === undefined;
   const isAnonymous = query.data === null;
@@ -54,7 +72,7 @@ export function useRegister() {
 }
 
 export function useLogout() {
-  const queryClient = useQueryClient();
+  const queryClient = useAuthQueryClient();
 
   return useMutation({
     mutationFn: () => logout(),
@@ -67,13 +85,14 @@ export function useLogout() {
 }
 
 export function useLogoutAll() {
-  const queryClient = useQueryClient();
+  const queryClient = useAuthQueryClient();
 
   return useMutation({
     mutationFn: () => logoutAll(),
-    onSuccess: () => {
-      // Scoped cache update: explicitly set current user to null on successful server logout
-      queryClient.setQueryData(authKeys.currentUser(), null);
+    onSuccess: async () => {
+      const queryKey = authKeys.currentUser();
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, null);
     },
   });
 }

@@ -5,15 +5,19 @@ export interface NavItem {
 
 export const navLinks: NavItem[] = [
   {
+    label: "Use cases",
+    href: "#use-cases",
+  },
+  {
     label: "Features",
-    href: "#",
+    href: "#features",
   },
   {
-    label: "Pricing",
-    href: "#",
+    label: "How it works",
+    href: "#about",
   },
   {
-    label: "About",
-    href: "#",
+    label: "FAQ",
+    href: "#faq",
   },
 ];

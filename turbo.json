@@ -6,7 +6,13 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build", "^db:generate"],
-      "inputs": ["$TURBO_DEFAULT$"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env",
+        ".env.local",
+        ".env.production",
+        ".env.production.local"
+      ],
       "env": ["DATABASE_URL", "NEXT_PUBLIC_API_URL"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**", "src/generated/**"]
     },

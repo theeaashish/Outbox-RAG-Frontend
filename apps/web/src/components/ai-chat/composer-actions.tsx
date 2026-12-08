@@ -2,7 +2,7 @@ import { ArrowUp, Loader2, Mic, Square } from "lucide-react";
 import { BoardButton } from "@repo/ui";
 import { ModelMenu } from "./model-menu";
 import type { Model } from "./constants";
-import type { ChatModelOption } from "./types";
+import type { ChatModelOption, DataAttributes } from "./types";
 
 interface ComposerActionsProps {
   model: Model;
@@ -18,6 +18,7 @@ interface ComposerActionsProps {
   onCancel: () => void;
   onVoiceClick?: () => void;
   models?: readonly ChatModelOption[];
+  submitButtonData?: DataAttributes;
 }
 
 export function ComposerActions({
@@ -34,6 +35,7 @@ export function ComposerActions({
   onCancel,
   onVoiceClick,
   models,
+  submitButtonData,
 }: ComposerActionsProps) {
   const isBusy = isGenerating || isCancelling;
 
@@ -66,6 +68,7 @@ export function ComposerActions({
       )}
 
       <BoardButton
+        {...submitButtonData}
         variant="primary"
         size="small"
         iconOnly

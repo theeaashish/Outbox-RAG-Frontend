@@ -11,8 +11,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Basic RAG",
-  description: "Basic RAG Application",
+  title: "Outbox — Ask your PDFs, verify every answer",
+  description:
+    "Upload PDFs into isolated project workspaces, index atomically with PostgreSQL and pgvector, and verify every answer to its source passage.",
 };
 
 export default function RootLayout({

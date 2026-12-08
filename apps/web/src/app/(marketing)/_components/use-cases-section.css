@@ -1,0 +1,58 @@
+.uc-stage {
+  --uc-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.uc-tab {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 180ms var(--uc-ease-out),
+    box-shadow 180ms var(--uc-ease-out),
+    color 180ms var(--uc-ease-out),
+    transform 150ms var(--uc-ease-out);
+}
+
+.uc-tab:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+.uc-preview-enter {
+  animation: uc-swap 240ms var(--uc-ease-out) both;
+}
+
+@keyframes uc-swap {
+  from {
+    opacity: 0;
+    filter: blur(1.5px);
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uc-tab {
+    transition:
+      background-color 150ms ease-out,
+      color 150ms ease-out;
+  }
+
+  .uc-tab:not(:disabled):active {
+    transform: scale(0.985);
+  }
+
+  .uc-preview-enter {
+    animation: uc-fade-only 150ms ease-out both;
+  }
+
+  @keyframes uc-fade-only {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

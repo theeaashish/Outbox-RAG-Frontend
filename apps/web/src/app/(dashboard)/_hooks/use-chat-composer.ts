@@ -231,6 +231,7 @@ export function useChatComposer({
       } catch {
         if (!isCurrentRun(run) || !mountedRef.current) return;
 
+        setMessages(run.baseMessages);
         activeRunRef.current = null;
         setActiveAssistantId(null);
         setSources([]);
@@ -341,29 +342,33 @@ export function useChatComposer({
               ? "error"
               : "idle";
 
-  const computedActiveAssistantId = useMemo(() => {
-    if (!activeRunRef.current || settlement !== "idle") return null;
-    if (activeAssistantId) return activeAssistantId;
-    const baseIds = new Set(activeRunRef.current.baseMessages.map((m) => m.id));
-    return (
-      uiMessages.find((m) => m.role === "assistant" && !baseIds.has(m.id))
-        ?.id ?? null
-    );
-  }, [activeAssistantId, settlement, uiMessages]);
+  const run = activeRunRef.current;
+  const discardProvisional =
+    run &&
+    settlement !== "idle" &&
+    (run.stopRequested || run.terminal?.type !== "finished");
+  const visibleMessages = discardProvisional ? run.baseMessages : uiMessages;
+  const baseMessages = run?.baseMessages;
+  const committedMessageIds = useMemo(
+    () => baseMessages && new Set(baseMessages.map((message) => message.id)),
+    [baseMessages]
+  );
 
   const messages = useMemo(
     () =>
-      mapUiMessagesToChatMessages(uiMessages, conversationId, {
-        activeAssistantId: computedActiveAssistantId,
+      mapUiMessagesToChatMessages(visibleMessages, conversationId, {
+        committedMessageIds,
+        activeAssistantId,
         activeSources: sources,
         historyByMessageId,
       }),
     [
-      computedActiveAssistantId,
+      activeAssistantId,
+      committedMessageIds,
       conversationId,
       historyByMessageId,
       sources,
-      uiMessages,
+      visibleMessages,
     ]
   );
 

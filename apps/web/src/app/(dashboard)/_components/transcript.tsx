@@ -163,6 +163,7 @@ const MessageBubble = memo(
                 sources={citedSources}
                 open={drawerOpen}
                 highlightedCitation={highlightedCitation}
+                scrollToHighlight
               />
             ) : null}
           </div>
