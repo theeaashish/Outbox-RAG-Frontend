@@ -4,8 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   RiAddLine,
+  RiArrowRightUpLine,
   RiDeleteBinLine,
-  RiFilePdfLine,
   RiFolder6Line,
   RiFolderOpenLine,
   RiMoreFill,
@@ -15,11 +15,13 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
-  SidebarCollapsible,
+  Skeleton,
   cx,
 } from "@repo/ui";
-import { useDashboardProjects } from "./sidebar-data-provider";
+import { usePathname } from "next/navigation";
+import { projectPath } from "@/app/(dashboard)/_lib/project-path";
 import type { ChatSession, ProjectItem } from "./sidebar-data";
 
 interface SessionRowProps {
@@ -45,21 +47,21 @@ function SessionRow({
         onClick={onNavigate}
         aria-current={selected ? "page" : undefined}
         className={cx(
-          "flex h-7 w-full cursor-pointer items-center justify-between rounded-lg px-2 text-left text-xs transition-colors",
+          "flex h-7 w-full cursor-pointer items-center justify-between rounded-lg px-2 text-start text-xs outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring/35",
           selected
             ? "bg-linear-to-b from-accent-500 to-accent-600 font-medium text-white shadow-nav-selected"
-            : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800/40 dark:hover:text-zinc-200"
+            : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800/40 dark:hover:text-zinc-200"
         )}
       >
         <span
           title={session.title}
-          className="block min-w-0 flex-1 truncate pr-1 text-left"
+          className="block min-w-0 flex-1 truncate pe-1 text-start"
         >
           {session.title}
         </span>
         <span
           className={cx(
-            "shrink-0 text-[10px] tabular-nums transition-opacity duration-150 group-focus-within/chat:opacity-0 group-hover/chat:opacity-0",
+            "min-w-5 shrink-0 text-end text-[10px] tabular-nums max-md:opacity-0 transition-opacity duration-150 group-focus-within/chat:opacity-0 group-hover/chat:opacity-0",
             selected ? "font-medium text-white/80" : "text-zinc-400"
           )}
         >
@@ -67,7 +69,7 @@ function SessionRow({
         </span>
       </Link>
 
-      <div className="pointer-events-none absolute inset-y-0 right-1 flex items-center opacity-0 transition-opacity duration-150 group-focus-within/chat:pointer-events-auto group-focus-within/chat:opacity-100 group-hover/chat:pointer-events-auto group-hover/chat:opacity-100">
+      <div className="absolute inset-y-0 end-1 flex items-center transition-opacity duration-150 md:pointer-events-none md:opacity-0 group-focus-within/chat:pointer-events-auto group-focus-within/chat:opacity-100 group-hover/chat:pointer-events-auto group-hover/chat:opacity-100">
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
@@ -103,6 +105,7 @@ function SessionRow({
 
 interface ProjectNodeProps {
   project: ProjectItem;
+  query: string;
   collapsed: boolean;
   activeSessionId: string | null;
   onToggle: (projectId: string) => void;
@@ -114,6 +117,7 @@ interface ProjectNodeProps {
 
 export function ProjectNode({
   project,
+  query,
   collapsed,
   activeSessionId,
   onToggle,
@@ -122,14 +126,17 @@ export function ProjectNode({
   onDeleteSession,
   onDeleteProject,
 }: ProjectNodeProps) {
-  const { openKnowledgeBase } = useDashboardProjects();
+  const href = projectPath(project.id);
+  const selected = usePathname() === href;
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const sessions = project.sessions ?? [];
-  const showSessions =
-    !collapsed && Boolean(project.expanded) && sessions.length > 0;
-  const FolderIcon = project.expanded ? RiFolderOpenLine : RiFolder6Line;
+  const sessions = (project.sessions ?? []).filter((session) =>
+    session.title.toLowerCase().includes(query.toLowerCase())
+  );
+  const expanded = query ? sessions.length > 0 : Boolean(project.expanded);
+  const showSessions = !collapsed && expanded && sessions.length > 0;
+  const FolderIcon = expanded ? RiFolderOpenLine : RiFolder6Line;
 
   const handleDelete = async () => {
     if (!onDeleteProject) return;
@@ -146,7 +153,10 @@ export function ProjectNode({
 
   return (
     <div
-      className={cx("group/project flex flex-col", collapsed && "items-center")}
+      className={cx(
+        "group/project flex shrink-0 flex-col",
+        collapsed && "items-center"
+      )}
     >
       <div
         className={cx(
@@ -154,48 +164,73 @@ export function ProjectNode({
           collapsed && "justify-center"
         )}
       >
-        <button
-          type="button"
-          onClick={() => onToggle(project.id)}
-          aria-expanded={Boolean(project.expanded)}
-          title={collapsed ? project.name : undefined}
-          className={cx(
-            "flex cursor-pointer items-center rounded-xl text-left text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800/60",
-            collapsed
-              ? "size-9 justify-center p-0"
-              : "h-8 w-full gap-2 pl-2 pr-13"
-          )}
-        >
-          <FolderIcon className="size-4 shrink-0 text-zinc-500" aria-hidden />
-          <SidebarCollapsible collapsed={collapsed} className="max-w-full">
-            <span className="flex min-w-0 items-center gap-1.5">
-              <span className="truncate">{project.name}</span>
-            </span>
-          </SidebarCollapsible>
-        </button>
+        {collapsed ? (
+          <Link
+            href={href}
+            onClick={onNavigateSession}
+            aria-current={selected ? "page" : undefined}
+            title={project.name}
+            aria-label={project.name}
+            className={cx(
+              "flex size-9 items-center justify-center rounded-lg text-zinc-500 outline-none transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:ring-1 focus-visible:ring-ring/35 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100",
+              selected &&
+                "bg-zinc-200/60 text-zinc-950 dark:bg-zinc-800 dark:text-zinc-50"
+            )}
+          >
+            <FolderIcon className="size-4 shrink-0" aria-hidden />
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onToggle(project.id)}
+            aria-expanded={expanded}
+            title={project.name}
+            className={cx(
+              "flex h-8 w-full cursor-pointer items-center gap-2 rounded-lg ps-2 pe-2 text-start text-xs font-medium outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring/35 group-focus-within/project:pe-17 group-hover/project:pe-17 max-md:pe-17",
+              selected
+                ? "bg-zinc-200/60 text-zinc-950 dark:bg-zinc-800/80 dark:text-zinc-50"
+                : "text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100"
+            )}
+          >
+            <FolderIcon
+              className={cx(
+                "size-4 shrink-0",
+                selected || expanded
+                  ? "text-zinc-700 dark:text-zinc-200"
+                  : "text-zinc-500 dark:text-zinc-400"
+              )}
+              aria-hidden
+            />
+            <span className="min-w-0 flex-1 truncate">{project.name}</span>
+          </button>
+        )}
 
         {!collapsed && (
-          <div className="pointer-events-none absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5 opacity-0 transition-opacity duration-150 group-focus-within/project:pointer-events-auto group-focus-within/project:opacity-100 group-hover/project:pointer-events-auto group-hover/project:opacity-100">
+          <div className="absolute end-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5 transition-opacity duration-150 md:pointer-events-none md:opacity-0 group-focus-within/project:pointer-events-auto group-focus-within/project:opacity-100 group-hover/project:pointer-events-auto group-hover/project:opacity-100">
+            <Link
+              href={href}
+              onClick={onNavigateSession}
+              aria-label={`Open ${project.name}`}
+              title="Open project"
+              className="flex size-5 items-center justify-center rounded text-zinc-400 transition-colors hover:bg-zinc-200/80 hover:text-zinc-700 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
+            >
+              <RiArrowRightUpLine className="size-3.5" aria-hidden />
+            </Link>
             <button
               type="button"
               aria-label={`New chat in ${project.name}`}
               title="New chat"
-              onClick={(e) => {
-                e.stopPropagation();
-                onNewChat(project.id);
-              }}
+              onClick={() => onNewChat(project.id)}
               className="flex size-5 cursor-pointer items-center justify-center rounded text-zinc-400 transition-colors hover:bg-zinc-200/80 hover:text-zinc-700 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
             >
               <RiAddLine className="size-3.5" aria-hidden />
             </button>
-
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
                   <button
                     type="button"
                     aria-label={`Options for ${project.name}`}
-                    onClick={(e) => e.stopPropagation()}
                     className="flex size-5 cursor-pointer items-center justify-center rounded text-zinc-400 transition-colors hover:bg-zinc-200/80 hover:text-zinc-700 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
                   >
                     <RiMoreFill className="size-3.5" aria-hidden />
@@ -207,26 +242,15 @@ export function ProjectNode({
                 side="right"
                 className="min-w-36"
               >
-                {Boolean(project.knowledgeBaseId) && (
-                  <DropdownMenuItem
-                    onClick={() => {
-                      const kbId = project.knowledgeBaseId;
-                      if (!kbId) return;
-                      openKnowledgeBase({
-                        name: project.name,
-                        knowledgeBaseId: kbId,
-                        projectId: project.id,
-                      });
-                    }}
-                    className="cursor-pointer gap-2 text-xs text-zinc-700 focus:bg-zinc-100 dark:text-zinc-300 dark:focus:bg-zinc-800"
-                  >
-                    <RiFilePdfLine
-                      className="size-3.5 text-rose-500"
-                      aria-hidden
-                    />
-                    <span>Knowledge Base</span>
-                  </DropdownMenuItem>
-                )}
+                <DropdownMenuItem
+                  onClick={onNavigateSession}
+                  render={<Link href={href} />}
+                  className="cursor-pointer gap-2 text-xs text-zinc-700 focus:bg-zinc-100 dark:text-zinc-300 dark:focus:bg-zinc-800"
+                >
+                  <RiFolderOpenLine className="size-3.5" aria-hidden />
+                  <span>Open project</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem
                   variant="destructive"
                   onClick={() => setDeleteDialogOpen(true)}
@@ -266,8 +290,49 @@ export function ProjectNode({
         onConfirm={handleDelete}
       />
 
+      {!collapsed && expanded && project.sessionsLoading && (
+        <div
+          role="status"
+          aria-label={`Loading chats in ${project.name}`}
+          className="ms-4 mt-0.5 flex flex-col gap-1 border-l border-zinc-200 py-1 ps-2 dark:border-zinc-800"
+        >
+          <Skeleton className="h-5 w-4/5 rounded" />
+          <Skeleton className="h-5 w-3/5 rounded" />
+          <Skeleton className="h-5 w-2/3 rounded" />
+        </div>
+      )}
+      {!collapsed &&
+        expanded &&
+        !project.sessionsLoading &&
+        project.sessionsError && (
+          <div
+            role="alert"
+            className="ms-4 mt-0.5 flex items-center justify-between gap-2 border-l border-zinc-200 py-1 ps-3 text-xs text-rose-600 dark:border-zinc-800 dark:text-rose-400"
+          >
+            <span className="truncate">Couldn’t load chats</span>
+            {project.onRetrySessions && (
+              <button
+                type="button"
+                onClick={project.onRetrySessions}
+                className="shrink-0 cursor-pointer font-medium text-accent-600 underline underline-offset-2 dark:text-accent-400"
+              >
+                Retry
+              </button>
+            )}
+          </div>
+        )}
+      {!collapsed &&
+        expanded &&
+        !project.sessionsLoading &&
+        !project.sessionsError &&
+        !query &&
+        project.sessions?.length === 0 && (
+          <p className="ms-4 mt-0.5 border-l border-zinc-200 py-1 ps-3 text-xs text-zinc-400 dark:border-zinc-800 dark:text-zinc-500">
+            No chats yet
+          </p>
+        )}
       {showSessions && (
-        <div className="ml-4 mt-0.5 flex flex-col gap-0.5 border-l border-zinc-200 pl-2 dark:border-zinc-800">
+        <div className="ms-4 mt-0.5 flex flex-col gap-0.5 border-l border-zinc-200 ps-2 dark:border-zinc-800">
           {sessions.map((session) => (
             <SessionRow
               key={session.id}

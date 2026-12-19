@@ -2,7 +2,7 @@
 
 Outbox is a workspace for asking questions about your PDFs. Organize documents into projects, chat with an indexed knowledge base, and inspect the sources cited in each answer.
 
-![Outbox dashboard showing the Learn SQL project, its conversation history, and a new chat with five indexed PDFs](docs/images/dashboard.png)
+![Outbox dashboard showing the sidebar projects list, conversation history for Bullmq Doc, and a new chat for Learn SQL with prompt starters](docs/images/dashboard.png)
 
 ## Features
 

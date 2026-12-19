@@ -19,6 +19,9 @@ export interface ProjectItem {
   knowledgeBase?: KnowledgeBaseFile[];
   expanded?: boolean;
   sessions?: ChatSession[];
+  sessionsLoading?: boolean;
+  sessionsError?: string | null;
+  onRetrySessions?: () => void;
 }
 
 export function filterProjects(

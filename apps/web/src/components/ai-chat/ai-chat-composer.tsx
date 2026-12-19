@@ -289,10 +289,9 @@ export const AiChatComposer = memo(function AiChatComposer({
           ref={containerRef}
           onMouseDown={handleContainerMouseDown}
           className={cn(
-            "relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center transition-[border-color,box-shadow,border-radius,padding] duration-150 ease-out",
-            "border border-zinc-200/80 bg-white/95 dark:border-zinc-800 dark:bg-zinc-900/95",
+            "relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center transition-[box-shadow,border-radius,padding] duration-150 ease-out",
+            "border border-zinc-200/70 bg-white/95 dark:border-zinc-800/80 dark:bg-zinc-900/95",
             "shadow-[0_2px_8px_rgba(0,0,0,0.04),0_12px_24px_-8px_rgba(0,0,0,0.06)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.4)]",
-            "focus-within:border-zinc-200/80 dark:focus-within:border-zinc-800",
             isMultiline
               ? "gap-y-1 rounded-2xl p-2 sm:p-2.5"
               : "gap-x-1.5 rounded-[28px] p-1.5"

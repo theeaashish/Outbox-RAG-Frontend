@@ -44,7 +44,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
 
   return (
     <DashboardShellContext.Provider value={contextValue}>
-      <div className="flex h-screen w-full gap-2.5 overflow-hidden bg-zinc-100/70 p-2.5 dark:bg-zinc-950 sm:gap-3 sm:p-3">
+      <div className="flex h-dvh w-full overflow-hidden bg-zinc-50 dark:bg-zinc-950 md:gap-2 md:p-2">
         {/* Desktop floating sidebar */}
         <div className="hidden h-full md:flex">
           <DashboardSidebar />
@@ -58,8 +58,9 @@ export function DashboardShell({ children }: DashboardShellProps) {
         {/* Main workspace container */}
         <main
           className={cx(
-            "flex min-w-0 flex-1 flex-col overflow-hidden",
-            panelSurfaceClassName
+            "flex min-w-0 flex-1 flex-col overflow-hidden max-md:rounded-none max-md:border-0",
+            panelSurfaceClassName,
+            "rounded-xl shadow-none"
           )}
         >
           {children}

@@ -18,6 +18,7 @@ import {
 interface KnowledgeBaseUploaderProps {
   files: SelectedFile[];
   error: string | null;
+  disabled?: boolean;
   onFilesSelected: (files: File[]) => void;
   onRemove: (id: string) => void;
   statuses?: Record<string, "uploading" | "uploaded" | "error">;
@@ -26,6 +27,7 @@ interface KnowledgeBaseUploaderProps {
 export function KnowledgeBaseUploader({
   files,
   error,
+  disabled = false,
   onFilesSelected,
   onRemove,
   statuses = {},
@@ -33,7 +35,10 @@ export function KnowledgeBaseUploader({
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
 
-  const openFilePicker = () => inputRef.current?.click();
+  const openFilePicker = () => {
+    if (disabled) return;
+    inputRef.current?.click();
+  };
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -43,12 +48,12 @@ export function KnowledgeBaseUploader({
           className="text-xs font-medium text-zinc-700 dark:text-zinc-300"
         >
           Knowledge base{" "}
-          <span className="font-normal text-zinc-400 dark:text-zinc-500">
+          <span className="font-normal text-zinc-600 dark:text-zinc-400">
             (optional PDF files)
           </span>
         </Label>
         {files.length > 0 && (
-          <span className="text-[11px] tabular-nums text-zinc-400 dark:text-zinc-500">
+          <span className="text-[11px] tabular-nums text-zinc-600 dark:text-zinc-400">
             {files.length}/{MAX_KB_FILES} files
           </span>
         )}
@@ -60,10 +65,11 @@ export function KnowledgeBaseUploader({
         type="file"
         accept={KB_ACCEPT}
         multiple
+        disabled={disabled}
         className="sr-only"
         tabIndex={-1}
         onChange={(event) => {
-          if (event.target.files?.length) {
+          if (!disabled && event.target.files?.length) {
             onFilesSelected(Array.from(event.target.files));
           }
           // Allow re-selecting the same file after a failed attempt.
@@ -73,10 +79,12 @@ export function KnowledgeBaseUploader({
 
       <div
         role="button"
-        tabIndex={0}
+        tabIndex={disabled ? -1 : 0}
+        aria-disabled={disabled || undefined}
         aria-label="Upload PDF knowledge base files"
         onClick={openFilePicker}
         onKeyDown={(event) => {
+          if (disabled) return;
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
             openFilePicker();
@@ -84,7 +92,7 @@ export function KnowledgeBaseUploader({
         }}
         onDragOver={(event) => {
           event.preventDefault();
-          setDragOver(true);
+          if (!disabled) setDragOver(true);
         }}
         onDragLeave={(event) => {
           // dragLeave fires when crossing into child elements — only clear
@@ -98,16 +106,18 @@ export function KnowledgeBaseUploader({
         onDrop={(event) => {
           event.preventDefault();
           setDragOver(false);
-          if (event.dataTransfer.files.length) {
+          if (!disabled && event.dataTransfer.files.length) {
             onFilesSelected(Array.from(event.dataTransfer.files));
           }
         }}
         className={cx(
-          "group flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center outline-none transition-all",
-          "focus-visible:ring-2 focus-visible:ring-accent-500/60 dark:focus-visible:ring-accent-400/60",
-          dragOver
-            ? "border-accent-500 bg-accent-50/70 dark:border-accent-400 dark:bg-accent-950/40"
-            : "border-zinc-200/90 bg-zinc-50/60 hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/40 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/40"
+          "group flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center outline-none transition-all",
+          "focus-visible:border-accent-500 focus-visible:ring-1 focus-visible:ring-accent-500/35 dark:focus-visible:border-accent-400 dark:focus-visible:ring-accent-400/35",
+          disabled
+            ? "cursor-not-allowed border-zinc-200/70 bg-zinc-50/40 opacity-60 dark:border-zinc-800/70 dark:bg-zinc-900/20"
+            : dragOver
+              ? "cursor-pointer border-accent-500 bg-accent-50/70 dark:border-accent-400 dark:bg-accent-950/40"
+              : "cursor-pointer border-zinc-200/90 bg-zinc-50/60 hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/40 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/40"
         )}
       >
         <div className="flex size-8 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 transition-colors group-hover:bg-accent-50 group-hover:text-accent-600 dark:bg-zinc-800 dark:text-zinc-400 dark:group-hover:bg-accent-950/60 dark:group-hover:text-accent-400">
@@ -120,7 +130,7 @@ export function KnowledgeBaseUploader({
               click to browse
             </span>
           </p>
-          <p className="text-[11px] text-zinc-400 dark:text-zinc-500">
+          <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
             PDF up to {MAX_KB_FILE_SIZE_MB} MB each (max {MAX_KB_FILES} files)
           </p>
         </div>
@@ -140,7 +150,7 @@ export function KnowledgeBaseUploader({
       )}
 
       {files.length > 0 && (
-        <div className="mt-1 flex max-h-36 flex-col gap-1.5 overflow-y-auto pr-1">
+        <div className="mt-1 flex max-h-36 flex-col gap-1.5 overflow-y-auto pe-1">
           {files.map(({ id, file }) => (
             <div
               key={id}
@@ -151,10 +161,13 @@ export function KnowledgeBaseUploader({
                   className="size-4 shrink-0 text-red-500"
                   aria-hidden
                 />
-                <span className="truncate text-xs text-zinc-800 dark:text-zinc-200">
+                <span
+                  title={file.name}
+                  className="truncate text-xs text-zinc-800 dark:text-zinc-200"
+                >
                   {file.name}
                 </span>
-                <span className="shrink-0 text-[10px] tabular-nums text-zinc-400 dark:text-zinc-500">
+                <span className="shrink-0 text-[10px] tabular-nums text-zinc-600 dark:text-zinc-400">
                   ({formatFileSize(file.size)})
                 </span>
                 {statuses[id] && (
@@ -165,7 +178,7 @@ export function KnowledgeBaseUploader({
                         ? "text-red-500"
                         : statuses[id] === "uploaded"
                           ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-zinc-400"
+                          : "text-zinc-600 dark:text-zinc-400"
                     )}
                   >
                     {statuses[id] === "uploading"
@@ -179,6 +192,7 @@ export function KnowledgeBaseUploader({
               <CloseButton
                 size="2xs"
                 aria-label={`Remove ${file.name}`}
+                disabled={disabled}
                 onClick={() => onRemove(id)}
                 className="shrink-0"
               />

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { RiArrowRightSLine, RiMenuLine } from "@remixicon/react";
 import { cx } from "@repo/ui";
@@ -9,6 +10,7 @@ export interface BreadcrumbItem {
   label: string;
   icon?: ReactNode;
   current?: boolean;
+  href?: string;
 }
 
 const actionButtonClassName =
@@ -56,7 +58,7 @@ export function DashboardHeader({
   return (
     <header
       className={cx(
-        "flex h-12 w-full shrink-0 select-none items-center justify-between gap-2 px-4 text-xs",
+        "flex min-h-12 w-full shrink-0 select-none items-center justify-between gap-2 px-4 text-xs",
         className
       )}
     >
@@ -66,7 +68,7 @@ export function DashboardHeader({
             type="button"
             onClick={handleOpenMobileMenu}
             aria-label="Open sidebar"
-            className="mr-1 cursor-pointer text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100 md:hidden"
+            className="flex size-8 shrink-0 cursor-pointer items-center justify-center text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100 md:hidden"
           >
             <RiMenuLine className="size-4.5" aria-hidden />
           </button>
@@ -80,7 +82,7 @@ export function DashboardHeader({
             <Fragment key={`${index}-${item.label}`}>
               {index > 0 && (
                 <RiArrowRightSLine
-                  className="size-3.5 shrink-0 text-zinc-400"
+                  className="size-3.5 shrink-0 text-zinc-400 rtl:rotate-180"
                   aria-hidden
                 />
               )}
@@ -98,9 +100,19 @@ export function DashboardHeader({
                     {item.icon}
                   </span>
                 )}
-                <span className="truncate" title={item.label}>
-                  {item.label}
-                </span>
+                {item.href ? (
+                  <Link
+                    href={item.href}
+                    title={item.label}
+                    className="truncate underline-offset-4 hover:underline"
+                  >
+                    {item.label}
+                  </Link>
+                ) : (
+                  <span className="truncate" title={item.label}>
+                    {item.label}
+                  </span>
+                )}
               </span>
             </Fragment>
           ))}

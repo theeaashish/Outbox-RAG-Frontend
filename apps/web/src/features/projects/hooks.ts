@@ -5,17 +5,16 @@ import {
   createProject,
   deleteProject,
   getProject,
-  listProjects,
+  listAllProjects,
   updateProject,
 } from "./api";
 import { projectKeys } from "./keys";
 import type { CreateProjectInput, UpdateProjectInput } from "./types";
 
-export function useProjects(options?: { limit?: number; offset?: number }) {
+export function useProjects() {
   return useQuery({
-    queryKey: projectKeys.list(options),
-    queryFn: ({ signal }) => listProjects({ ...options, signal }),
-    select: (response) => response.results,
+    queryKey: projectKeys.list(),
+    queryFn: listAllProjects,
   });
 }
 

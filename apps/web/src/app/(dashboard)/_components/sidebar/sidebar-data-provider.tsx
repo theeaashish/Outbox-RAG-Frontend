@@ -10,7 +10,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import {
+  useParams,
+  usePathname,
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
 import { useQueries } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { formatRelativeTime } from "@/utils";
@@ -27,14 +32,12 @@ import {
   dashboardConversationPath,
   parseDashboardConversationPath,
 } from "@/app/(dashboard)/_lib/conversation-path";
-import { KnowledgeBaseDialog } from "@/components/documents";
+import {
+  activeProjectIdForRoute,
+  newChatPath,
+  projectsPath,
+} from "@/app/(dashboard)/_lib/project-path";
 import type { ComposerSubmitData } from "@/components/ai-chat";
-
-export interface KnowledgeBaseDialogTarget {
-  name: string;
-  knowledgeBaseId: string;
-  projectId?: string;
-}
 
 interface DashboardProjectsContextValue {
   projects: ProjectItem[];
@@ -52,7 +55,7 @@ interface DashboardProjectsContextValue {
   takeFirstMessage: (conversationId: string) => ComposerSubmitData | undefined;
   deleteChat: (projectId: string, sessionId: string) => Promise<void>;
   deleteProject: (projectId: string) => Promise<void>;
-  openKnowledgeBase: (target: KnowledgeBaseDialogTarget) => void;
+  setSearching: (searching: boolean) => void;
 }
 
 const DashboardProjectsContext =
@@ -72,7 +75,9 @@ export function DashboardProjectsProvider({
     [pathname]
   );
   const activeSessionId = routeIds?.conversationId ?? null;
-  const activeProjectId = routeIds?.projectId ?? null;
+  const params = useParams<{ projectId?: string }>();
+  const searchParams = useSearchParams();
+  const [searching, setSearching] = useState(false);
 
   const {
     data: rawProjects,
@@ -82,11 +87,18 @@ export function DashboardProjectsProvider({
   } = useProjects();
   const projectsList = useMemo(() => rawProjects ?? [], [rawProjects]);
 
+  const activeProjectId = activeProjectIdForRoute({
+    pathname,
+    projectId: params.projectId,
+    requestedProjectId: searchParams.get("project"),
+    defaultProjectId: projectsList[0]?.id,
+  });
+
   const [expandedProjectIds, setExpandedProjectIds] = useState<Set<string>>(
     () => new Set()
   );
 
-  // Auto-expand the project that owns the URL conversation.
+  // Keep the current project visible when following a deep link.
   useEffect(() => {
     if (!activeProjectId) return;
     setExpandedProjectIds((prev) => {
@@ -108,7 +120,9 @@ export function DashboardProjectsProvider({
         queryKey: conversationKeys.list(project.knowledge_base_id),
         queryFn: ({ signal }: { signal: AbortSignal }) =>
           listConversations(project.knowledge_base_id, { signal }),
-        enabled: Boolean(project.knowledge_base_id) && (isExpanded || isActive),
+        enabled:
+          Boolean(project.knowledge_base_id) &&
+          (isExpanded || isActive || searching),
       };
     }),
   });
@@ -127,12 +141,13 @@ export function DashboardProjectsProvider({
 
   const projects = useMemo<ProjectItem[]>(() => {
     return projectsList.map((project, index) => {
-      const queryResult = conversationQueries[index]?.data?.items;
+      const conversationQuery = conversationQueries[index];
+      const queryResult = conversationQuery?.data?.items;
       const sessions: ChatSession[] | undefined = queryResult?.map(
         (conversation) => ({
           id: conversation.id,
           title: formatConversationTitle(conversation.title),
-          time: formatRelativeTime(conversation.created_at),
+          time: formatRelativeTime(conversation.updated_at),
           href: dashboardConversationPath(project.id, conversation.id),
         })
       );
@@ -144,6 +159,17 @@ export function DashboardProjectsProvider({
         knowledgeBaseId: project.knowledge_base_id,
         expanded: expandedProjectIds.has(project.id),
         sessions,
+        sessionsLoading: Boolean(conversationQuery?.isLoading),
+        sessionsError: conversationQuery?.isError
+          ? conversationQuery.error instanceof Error
+            ? conversationQuery.error.message
+            : "Couldn’t load chats"
+          : null,
+        onRetrySessions: conversationQuery
+          ? () => {
+              void conversationQuery.refetch();
+            }
+          : undefined,
       };
     });
   }, [projectsList, conversationQueries, expandedProjectIds]);
@@ -151,7 +177,7 @@ export function DashboardProjectsProvider({
   const openNewChat = useCallback(
     (projectId: string) => {
       setExpandedProjectIds((prev) => new Set(prev).add(projectId));
-      router.push(`/dashboard?project=${encodeURIComponent(projectId)}`);
+      router.push(newChatPath(projectId));
     },
     [router]
   );
@@ -194,7 +220,7 @@ export function DashboardProjectsProvider({
           knowledgeBaseId,
         });
         if (activeSessionId === sessionId) {
-          router.replace("/dashboard");
+          router.replace(newChatPath(projectId));
         }
       } catch (error) {
         toast.error(
@@ -211,7 +237,7 @@ export function DashboardProjectsProvider({
         await deleteProjectMutation.mutateAsync({ projectId });
         toast.success("Project deleted successfully");
         if (activeProjectId === projectId) {
-          router.replace("/dashboard");
+          router.replace(projectsPath);
         }
       } catch (error) {
         toast.error(
@@ -222,35 +248,6 @@ export function DashboardProjectsProvider({
     },
     [deleteProjectMutation, activeProjectId, router]
   );
-
-  const [isKbOpen, setIsKbOpen] = useState(false);
-  const [kbTarget, setKbTarget] = useState<KnowledgeBaseDialogTarget | null>(
-    null
-  );
-
-  const openKnowledgeBase = useCallback((target: KnowledgeBaseDialogTarget) => {
-    setKbTarget(target);
-    setIsKbOpen(true);
-  }, []);
-
-  const handleKbOpenChange = useCallback((open: boolean) => {
-    setIsKbOpen(open);
-  }, []);
-
-  const resolvedKbTarget = useMemo(() => {
-    if (!kbTarget) return null;
-    if (kbTarget.projectId) {
-      const match = projectsList.find((p) => p.id === kbTarget.projectId);
-      if (match) {
-        return {
-          name: match.name,
-          knowledgeBaseId: match.knowledge_base_id,
-          projectId: match.id,
-        };
-      }
-    }
-    return kbTarget;
-  }, [kbTarget, projectsList]);
 
   const value = useMemo<DashboardProjectsContextValue>(
     () => ({
@@ -269,7 +266,7 @@ export function DashboardProjectsProvider({
       takeFirstMessage,
       deleteChat,
       deleteProject,
-      openKnowledgeBase,
+      setSearching,
     }),
     [
       projects,
@@ -284,22 +281,12 @@ export function DashboardProjectsProvider({
       takeFirstMessage,
       deleteChat,
       deleteProject,
-      openKnowledgeBase,
     ]
   );
 
   return (
     <DashboardProjectsContext.Provider value={value}>
       {children}
-      {resolvedKbTarget && (
-        <KnowledgeBaseDialog
-          key={resolvedKbTarget.knowledgeBaseId}
-          open={isKbOpen}
-          onOpenChange={handleKbOpenChange}
-          projectName={resolvedKbTarget.name}
-          knowledgeBaseId={resolvedKbTarget.knowledgeBaseId}
-        />
-      )}
     </DashboardProjectsContext.Provider>
   );
 }

@@ -16,7 +16,6 @@ import {
 import { promptForRetry } from "@/app/(dashboard)/_components/assistant-turn";
 import {
   ChatWelcome,
-  StarterPrompts,
   type ChatWelcomeProject,
 } from "@/app/(dashboard)/_components/chat-welcome";
 import { ConversationTranscript } from "@/app/(dashboard)/_components/transcript";
@@ -228,26 +227,6 @@ function ChatSurface({
     [composer, scrollToBottom]
   );
 
-  const handleStarterSelect = useCallback(
-    (prompt: string) => {
-      if (composer.disabled) return;
-      handleSubmit({
-        text: prompt,
-        model: composer.model,
-        effort: composer.effort,
-        mode: composer.mode,
-        attachments: [],
-      });
-    },
-    [
-      composer.disabled,
-      composer.effort,
-      composer.mode,
-      composer.model,
-      handleSubmit,
-    ]
-  );
-
   const runInFlight =
     composer.status === "submitting" ||
     composer.status === "streaming" ||
@@ -309,12 +288,12 @@ function ChatSurface({
 
   if (showEmptyWelcome) {
     return (
-      <ChatWelcome project={project}>
+      <ChatWelcome
+        project={project}
+        hidePrompts={composer.disabled || !!composer.draft || runInFlight}
+        onPrompt={composer.setDraft}
+      >
         {composerElement}
-        <StarterPrompts
-          disabled={composer.disabled}
-          onSelect={handleStarterSelect}
-        />
       </ChatWelcome>
     );
   }

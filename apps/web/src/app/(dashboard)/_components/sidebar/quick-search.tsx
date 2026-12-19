@@ -29,8 +29,8 @@ export function QuickSearch({
 
   if (active && !collapsed) {
     return (
-      <div className="flex w-full items-center gap-2 rounded-xl bg-zinc-100/80 px-2.5 py-1.5 ring-1 ring-zinc-300 dark:bg-zinc-800 dark:ring-zinc-700">
-        <RiSearchLine className="size-4 shrink-0 text-zinc-400" aria-hidden />
+      <div className="flex h-8 w-full shrink-0 items-center gap-2 rounded-lg border border-accent-500 bg-white px-2.5 ring-1 ring-accent-500/35 dark:border-accent-400 dark:bg-zinc-900 dark:ring-accent-400/35">
+        <RiSearchLine className="size-3.5 shrink-0 text-zinc-400" aria-hidden />
         <input
           ref={inputRef}
           type="search"
@@ -41,9 +41,14 @@ export function QuickSearch({
           onKeyDown={(event) => {
             if (event.key === "Escape") onClose();
           }}
-          className="min-w-0 flex-1 bg-transparent text-xs text-zinc-900 outline-none placeholder:text-zinc-400 dark:text-zinc-100"
+          className="min-w-0 flex-1 bg-transparent text-xs leading-none text-zinc-900 outline-none placeholder:text-zinc-400 dark:text-zinc-100 dark:placeholder:text-zinc-500"
         />
-        <CloseButton size="2xs" aria-label="Close search" onClick={onClose} />
+        <CloseButton
+          size="2xs"
+          aria-label="Close search"
+          onClick={onClose}
+          className="shrink-0"
+        />
       </div>
     );
   }
@@ -52,12 +57,12 @@ export function QuickSearch({
     <button
       type="button"
       onClick={onActivate}
-      title={collapsed ? "Quick Search" : undefined}
+      title={collapsed ? "Search" : undefined}
       className={cx(
-        "flex cursor-pointer items-center rounded-xl bg-zinc-100/80 text-zinc-500 transition-colors hover:bg-zinc-200/70 dark:bg-zinc-800/70 dark:text-zinc-400 dark:hover:bg-zinc-800",
+        "flex shrink-0 cursor-pointer items-center rounded-lg border border-zinc-200/90 bg-white text-zinc-500 shadow-2xs outline-none transition-colors hover:border-zinc-300 hover:text-zinc-700 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/35 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200",
         collapsed
           ? "size-9 justify-center p-0"
-          : "w-full justify-between p-2 text-left gap-2"
+          : "h-8 w-full justify-between gap-2 px-2.5 text-start"
       )}
     >
       <span
@@ -66,13 +71,20 @@ export function QuickSearch({
           collapsed ? "justify-center" : "gap-2"
         )}
       >
-        <RiSearchLine className="size-4 shrink-0 text-zinc-500" aria-hidden />
+        <RiSearchLine className="size-3.5 shrink-0 text-zinc-500" aria-hidden />
         <SidebarCollapsible collapsed={collapsed}>
-          <span className="whitespace-nowrap text-xs">Quick Search</span>
+          <span className="whitespace-nowrap text-xs">Search</span>
         </SidebarCollapsible>
       </span>
       <SidebarCollapsible collapsed={collapsed}>
-        <Kbd>⌘L</Kbd>
+        <span className="flex items-center max-md:hidden">
+          <Kbd className="h-5 rounded-md bg-zinc-100 px-1.5 py-0 text-[10px] leading-none font-medium text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+            {typeof navigator !== "undefined" &&
+            /Mac|iPhone|iPad/.test(navigator.platform)
+              ? "⌘K"
+              : "Ctrl K"}
+          </Kbd>
+        </span>
       </SidebarCollapsible>
     </button>
   );

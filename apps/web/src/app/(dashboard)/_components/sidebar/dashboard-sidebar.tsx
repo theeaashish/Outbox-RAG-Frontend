@@ -1,14 +1,15 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useEffect, useCallback, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
   RiAddLine,
   RiCloseLine,
   RiExpandUpDownLine,
   RiLogoutBoxRLine,
-  RiMagicLine,
-  RiRobot2Line,
+  RiFolder6Line,
+  RiEditBoxLine,
   RiSettings4Line,
   RiSideBarFill,
 } from "@remixicon/react";
@@ -22,6 +23,7 @@ import {
   LogoIcon,
   SettingsModal,
   SidebarCollapsible,
+  Skeleton,
   ThemeToggle,
   cx,
   useMediaQuery,
@@ -34,7 +36,11 @@ import { SidebarNavItem, type NavAction } from "./sidebar-nav-item";
 import { ProjectNode } from "./project-node";
 import { QuickSearch } from "./quick-search";
 import { useHotkey } from "@/app/(dashboard)/_hooks/use-hotkey";
-import { NewProjectDialog } from "@/app/(dashboard)/_components/new-project/new-project-dialog";
+import {
+  newChatPath,
+  newProjectPath,
+  projectsPath,
+} from "@/app/(dashboard)/_lib/project-path";
 import { useCurrentUser, useLogout } from "@/features/auth";
 import { getUserDisplay } from "@/features/auth/user-display";
 
@@ -55,6 +61,8 @@ export function DashboardSidebar({
     projectsError,
     retryProjects,
     activeSessionId,
+    activeProjectId,
+    setSearching,
     toggleProject,
     openNewChat,
     deleteChat,
@@ -71,7 +79,7 @@ export function DashboardSidebar({
 
   const [collapsedState, setCollapsedState] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [newProjectOpen, setNewProjectOpen] = useState(false);
+  const pathname = usePathname();
   const [searchActive, setSearchActive] = useState(false);
   const [query, setQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -88,6 +96,13 @@ export function DashboardSidebar({
     setQuery("");
   }, []);
 
+  const hasQuery = Boolean(query.trim());
+  useEffect(() => {
+    if (!hasQuery) return;
+    setSearching(true);
+    return () => setSearching(false);
+  }, [hasQuery, setSearching]);
+
   const handleSearchHotkey = useCallback(
     (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -100,19 +115,19 @@ export function DashboardSidebar({
   );
 
   // The desktop instance stays mounted (CSS-hidden) below md, so the hotkey
-  // must also be viewport-gated — a bare `!mobile` lets ⌘L move focus into
+  // must also be viewport-gated — a bare `!mobile` lets ⌘K move focus into
   // the invisible sidebar on narrow windows. And only the desktop instance
   // binds the hotkey; don't double-bind in the drawer.
   const isDesktopViewport = useMediaQuery("(min-width: 768px)");
   useHotkey(
-    { key: "l", metaOrCtrl: true, enabled: !mobile && isDesktopViewport },
+    { key: "k", metaOrCtrl: true, enabled: !mobile && isDesktopViewport },
     handleSearchHotkey
   );
 
-  // Close the mobile drawer after picking a chat — expected drawer UX.
   const handleNavigateSession = useCallback(() => {
+    closeSearch();
     if (mobile) onClose?.();
-  }, [mobile, onClose]);
+  }, [mobile, onClose, closeSearch]);
 
   const handleNewChat = useCallback(
     (projectId: string) => {
@@ -129,12 +144,23 @@ export function DashboardSidebar({
 
   const primaryActions: NavAction[] = [
     {
-      label: "New Project",
-      icon: RiAddLine,
-      onClick: () => setNewProjectOpen(true),
+      label: "New chat",
+      icon: RiEditBoxLine,
+      href: activeProjectId ? newChatPath(activeProjectId) : "/dashboard",
+      active: pathname === "/dashboard",
     },
-    { label: "Automations", icon: RiRobot2Line },
-    { label: "Customize", icon: RiMagicLine },
+    {
+      label: "Projects",
+      icon: RiFolder6Line,
+      href: projectsPath,
+      active: pathname === projectsPath,
+    },
+    {
+      label: "New project",
+      icon: RiAddLine,
+      href: newProjectPath,
+      active: pathname === newProjectPath,
+    },
   ];
 
   const secondaryActions: NavAction[] = [
@@ -160,23 +186,22 @@ export function DashboardSidebar({
     <aside
       className={cx(
         "flex h-full shrink-0 select-none flex-col justify-between overflow-hidden transition-[width] duration-300 ease-in-out",
-        panelSurfaceClassName,
-        collapsed ? "w-15 px-2.75 py-3" : "w-65 p-3",
+        mobile && panelSurfaceClassName,
+        collapsed ? "w-15 px-2.75 py-3" : "w-63 px-1 py-2",
+        mobile && "px-3",
         className
       )}
     >
       <div
         className={cx(
-          "-m-2 flex min-h-0 w-[calc(100%+16px)] flex-col gap-3 overflow-y-auto p-2 scrollbar-none [&::-webkit-scrollbar]:hidden",
+          "flex min-h-0 w-full flex-1 flex-col gap-2.5 overflow-hidden",
           collapsed && "items-center"
         )}
       >
         <div
           className={cx(
-            "flex w-full items-center",
-            collapsed
-              ? "flex-col-reverse justify-center gap-2.5"
-              : "justify-between"
+            "flex w-full shrink-0 items-center",
+            collapsed ? "flex-col justify-center gap-2.5" : "justify-between"
           )}
         >
           <div
@@ -187,6 +212,7 @@ export function DashboardSidebar({
           >
             <Link
               href="/dashboard"
+              onClick={handleNavigateSession}
               aria-label="Outbox Home"
               className={cx(
                 "inline-flex items-center rounded-lg transition-colors hover:opacity-90",
@@ -215,7 +241,10 @@ export function DashboardSidebar({
             <button
               type="button"
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              onClick={() => setCollapsedState((value) => !value)}
+              onClick={() => {
+                closeSearch();
+                setCollapsedState((value) => !value);
+              }}
               className={cx(
                 "cursor-pointer text-zinc-400 transition-colors hover:text-zinc-700 dark:hover:text-zinc-200",
                 collapsed && "flex size-9 items-center justify-center"
@@ -245,7 +274,7 @@ export function DashboardSidebar({
         <nav
           aria-label="Primary"
           className={cx(
-            "flex w-full flex-col gap-0.5",
+            "flex w-full shrink-0 flex-col gap-0.5",
             collapsed && "items-center"
           )}
         >
@@ -253,6 +282,7 @@ export function DashboardSidebar({
             <SidebarNavItem
               key={action.label}
               {...action}
+              onClick={handleNavigateSession}
               collapsed={collapsed}
             />
           ))}
@@ -260,36 +290,53 @@ export function DashboardSidebar({
 
         <div
           className={cx(
-            "flex w-full flex-col gap-1 pt-1",
+            "flex min-h-0 w-full flex-1 flex-col gap-1 pt-1",
             collapsed && "items-center"
           )}
         >
-          <SidebarCollapsible collapsed={collapsed}>
+          <SidebarCollapsible collapsed={collapsed} className="shrink-0">
             <span className="px-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-              Projects
+              {query.trim() ? "Search results" : "Projects"}
             </span>
           </SidebarCollapsible>
 
           <div
             className={cx(
-              "flex w-full flex-col gap-0.5",
+              "scrollbar-thin flex min-h-0 w-full flex-1 flex-col gap-0.5 overflow-y-auto pb-2",
               collapsed && "items-center"
             )}
           >
             {!collapsed && projectsLoading && (
-              <p className="px-2 py-1 text-xs text-zinc-400">
-                Loading projects...
-              </p>
+              <div
+                role="status"
+                aria-label="Loading projects"
+                className="flex flex-col gap-1 px-2 py-1"
+              >
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="flex h-7 items-center gap-2">
+                    <Skeleton className="size-4 shrink-0 rounded-sm" />
+                    <Skeleton
+                      className={cx(
+                        "h-3 rounded",
+                        i === 1 ? "w-28" : i === 2 ? "w-24" : "w-20"
+                      )}
+                    />
+                  </div>
+                ))}
+              </div>
             )}
             {!collapsed && projectsError && (
-              <div className="flex items-center gap-2 px-2 py-1">
-                <p className="min-w-0 flex-1 text-xs text-red-500" role="alert">
+              <div
+                role="alert"
+                className="mx-1 flex items-start justify-between gap-2 rounded-lg border border-rose-200/80 bg-rose-50/70 px-2.5 py-2 dark:border-rose-900/50 dark:bg-rose-950/30"
+              >
+                <p className="min-w-0 flex-1 text-xs text-rose-700 dark:text-rose-300">
                   {projectsError.message}
                 </p>
                 <button
                   type="button"
                   onClick={retryProjects}
-                  className="shrink-0 text-xs font-medium text-accent-600 underline underline-offset-2 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300"
+                  className="shrink-0 cursor-pointer text-xs font-medium text-accent-600 underline underline-offset-2 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300"
                 >
                   Retry
                 </button>
@@ -301,6 +348,7 @@ export function DashboardSidebar({
                 <ProjectNode
                   key={project.id}
                   project={project}
+                  query={query.trim()}
                   collapsed={collapsed}
                   activeSessionId={activeSessionId}
                   onToggle={toggleProject}
@@ -314,8 +362,10 @@ export function DashboardSidebar({
               !projectsLoading &&
               !projectsError &&
               visibleProjects.length === 0 && (
-                <p className="px-2 py-1 text-xs text-zinc-400">
-                  No matches for &ldquo;{query}&rdquo;.
+                <p className="px-2 py-1 text-xs text-zinc-500 dark:text-zinc-400">
+                  {projects.length === 0
+                    ? "No projects yet."
+                    : "No matching projects or chats."}
                 </p>
               )}
           </div>
@@ -324,7 +374,8 @@ export function DashboardSidebar({
 
       <div
         className={cx(
-          "flex shrink-0 flex-col gap-2.5 pt-2",
+          "flex shrink-0 flex-col gap-2.5 pt-2.5",
+          !collapsed && "border-t border-zinc-200/70 dark:border-zinc-800/70",
           collapsed ? "w-full items-center" : "w-full"
         )}
       >
@@ -377,7 +428,7 @@ export function DashboardSidebar({
                     className="bg-linear-to-b from-accent-500 to-accent-600 text-xs font-semibold text-white"
                   />
                   <SidebarCollapsible collapsed={collapsed}>
-                    <span className="flex min-w-0 flex-col items-start text-left">
+                    <span className="flex min-w-0 flex-col items-start text-start">
                       <span className="max-w-36 truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
                         {userName}
                       </span>
@@ -440,11 +491,6 @@ export function DashboardSidebar({
       <SettingsModal
         isOpen={settingsOpen}
         onClose={() => setSettingsOpen(false)}
-      />
-
-      <NewProjectDialog
-        open={newProjectOpen}
-        onOpenChange={setNewProjectOpen}
       />
     </aside>
   );

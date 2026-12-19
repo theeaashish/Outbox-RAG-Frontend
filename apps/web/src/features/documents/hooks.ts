@@ -1,11 +1,16 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { listDocuments, uploadDocument } from "./api";
 import { documentKeys } from "./keys";
 
-export function useKnowledgeBaseDocuments(knowledgeBaseId: string | undefined) {
-  return useQuery({
+export function documentListOptions(knowledgeBaseId: string | undefined) {
+  return queryOptions({
     queryKey: knowledgeBaseId
       ? documentKeys.list(knowledgeBaseId)
       : documentKeys.all,
@@ -21,6 +26,10 @@ export function useKnowledgeBaseDocuments(knowledgeBaseId: string | undefined) {
         : false;
     },
   });
+}
+
+export function useKnowledgeBaseDocuments(knowledgeBaseId: string | undefined) {
+  return useQuery(documentListOptions(knowledgeBaseId));
 }
 
 export function useUploadDocument() {

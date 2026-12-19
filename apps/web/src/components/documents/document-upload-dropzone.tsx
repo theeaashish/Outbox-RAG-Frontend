@@ -93,7 +93,7 @@ export function DocumentUploadDropzone({
         <div
           {...getRootProps()}
           className={cx(
-            "group relative flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-5 text-center transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60 dark:focus-visible:ring-accent-400/60",
+            "group relative flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-5 text-center transition-all duration-150 ease-out focus-visible:outline-none focus-visible:border-accent-500 focus-visible:ring-1 focus-visible:ring-accent-500/35 dark:focus-visible:border-accent-400 dark:focus-visible:ring-accent-400/35",
             isDragReject
               ? "border-rose-400 bg-rose-50/50 dark:border-rose-800 dark:bg-rose-950/20"
               : isDragActive
