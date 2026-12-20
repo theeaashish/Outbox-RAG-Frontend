@@ -1,45 +1,29 @@
+import type { EvictedRow } from "@/lib/cursor-pages";
 import type { ChatMessage } from "@/features/chat";
 
-/** The latest settled assistant reply that still has the user prompt which produced it. */
-export function retryableAssistantMessageId(
-  messages: readonly ChatMessage[]
-): string | null {
-  for (let index = messages.length - 1; index >= 0; index -= 1) {
-    const message = messages[index];
-    if (message?.role !== "assistant") continue;
-    if (message.status === "streaming" || message.content.trim().length === 0) {
-      return null;
+/** Walk backward across the page boundary without copying the transcript. */
+export function latestAssistantTurn(
+  recent: readonly ChatMessage[],
+  older: readonly (ChatMessage | EvictedRow)[]
+) {
+  let assistant: ChatMessage | undefined;
+  for (const page of [recent, older]) {
+    for (let index = page.length - 1; index >= 0; index--) {
+      const message = page[index];
+      if (!message) continue;
+      if ("evictedCursor" in message)
+        return { id: assistant?.id, prompt: null };
+      if (!assistant && message.role === "assistant") {
+        assistant = message;
+        if (message.status === "streaming" || !message.content.trim())
+          return { id: message.id, prompt: null };
+      } else if (assistant && message.role === "user") {
+        return {
+          id: assistant.id,
+          prompt: message.content.trim() ? message.content : null,
+        };
+      }
     }
-    return userPromptBefore(messages, index) ? message.id : null;
   }
-
-  return null;
-}
-
-/**
- * Text to send when the user asks the latest reply again.
- * There is no replace-message API, so this resubmits that user turn.
- */
-export function promptForRetry(
-  messages: readonly ChatMessage[],
-  messageId: string
-): string | null {
-  if (retryableAssistantMessageId(messages) !== messageId) return null;
-
-  const index = messages.findIndex((message) => message.id === messageId);
-  if (index < 0) return null;
-  return userPromptBefore(messages, index);
-}
-
-function userPromptBefore(
-  messages: readonly ChatMessage[],
-  assistantIndex: number
-): string | null {
-  for (let index = assistantIndex - 1; index >= 0; index -= 1) {
-    const message = messages[index];
-    if (message?.role !== "user") continue;
-    return message.content.trim().length > 0 ? message.content : null;
-  }
-
-  return null;
+  return { id: assistant?.id, prompt: null };
 }

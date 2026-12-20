@@ -143,3 +143,31 @@ export function mapUiMessagesToChatMessages(
     ];
   });
 }
+
+export function mapSavedMessage(
+  message: Message,
+  conversationId: string
+): ChatMessage {
+  return {
+    id: message.id,
+    role: message.role,
+    content: message.content,
+    createdAt: message.created_at,
+    conversationId,
+    status: "complete",
+    sources: message.sources,
+    feedback: message.feedback,
+  };
+}
+
+// The cache can move a prefix into older history one render before the live
+// client settles. Only search the small live window for that shared boundary.
+export function messagesAfterHistory(
+  recent: ChatMessage[],
+  older: readonly { id: string }[]
+): ChatMessage[] {
+  const boundary = older.at(-1);
+  if (!boundary) return recent;
+  const index = recent.findIndex((message) => message.id === boundary.id);
+  return index < 0 ? recent : recent.slice(index + 1);
+}

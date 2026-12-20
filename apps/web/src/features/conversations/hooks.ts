@@ -1,5 +1,6 @@
 "use client";
 
+import { updateHistoryFeedback, type ChatHistory } from "./history";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -7,13 +8,12 @@ import {
   deleteConversation,
   deleteMessageFeedback,
   getConversation,
-  listConversationChatHistory,
   listConversations,
   listMessages,
   setMessageFeedback,
 } from "./api";
 import { conversationKeys } from "./keys";
-import type { FeedbackRating, Message } from "./types";
+import type { FeedbackRating } from "./types";
 
 export function useConversations(knowledgeBaseId: string | undefined) {
   return useQuery({
@@ -42,16 +42,6 @@ export function useConversationMessages(conversationId: string | undefined) {
       : conversationKeys.all,
     queryFn: ({ signal }) => listMessages(conversationId!, { signal }),
     enabled: Boolean(conversationId),
-  });
-}
-
-export function useConversationChatHistory(conversationId: string) {
-  return useQuery({
-    queryKey: conversationKeys.chatHistory(conversationId),
-    queryFn: ({ signal }) =>
-      listConversationChatHistory(conversationId, { signal }),
-    staleTime: 0,
-    refetchOnMount: "always",
   });
 }
 
@@ -103,14 +93,11 @@ export function useMessageFeedback(
     onSuccess: (feedback) => {
       if (!conversationId) return;
 
-      queryClient.setQueryData<Message[]>(
+      queryClient.setQueryData<ChatHistory>(
         conversationKeys.chatHistory(conversationId),
         (history) =>
-          history?.map((message) =>
-            message.id === messageId
-              ? { ...message, feedback: feedback?.rating ?? null }
-              : message
-          )
+          history &&
+          updateHistoryFeedback(history, messageId, feedback?.rating ?? null)
       );
     },
     onError: () => {

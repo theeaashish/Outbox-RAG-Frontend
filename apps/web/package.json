@@ -11,6 +11,7 @@
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
     "test": "bun test src next.config.test.ts",
+    "test:history-browser": "node --test tests/history.browser.mjs",
     "typecheck": "bun ../../node_modules/@typescript/native/bin/tsc --noEmit"
   },
   "dependencies": {
@@ -24,6 +25,7 @@
     "@tanstack/ai-client": "0.32.1",
     "@tanstack/ai-react": "0.27.0",
     "@tanstack/react-query": "^5.102.8",
+    "@tanstack/react-virtual": "^3.15.4",
     "lucide-react": "^1.34.0",
     "next": "^16.3.3",
     "react": "^19.2.8",
@@ -43,6 +45,7 @@
     "@types/react-dom": "^19.2.5",
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^9.39.1",
+    "playwright-core": "^1.66.1",
     "prettier": "^3.8.4",
     "tailwindcss": "^4.3.0",
     "typescript": "^6.0.3"

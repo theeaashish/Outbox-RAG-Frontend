@@ -1,31 +1,58 @@
 "use client";
 
-import { memo, useCallback, useId, useState } from "react";
+import { memo, useCallback, useId, useState, type Ref } from "react";
+import {
+  VirtualHistoryList,
+  type HistoryListHandle,
+} from "@/components/virtual-history-list";
+import type { EvictedRow } from "@/lib/cursor-pages";
+import type { ReversePagination } from "@/hooks/use-reverse-infinite-scroll";
 import type { ChatMessage } from "@/features/chat";
-import { retryableAssistantMessageId } from "./assistant-turn";
+import { latestAssistantTurn } from "./assistant-turn";
 import { ChatMarkdown } from "./chat-markdown";
 import { MessageActions } from "./message-actions";
 import { SourcesPanel, SourcesTrigger } from "./sources-drawer";
 
 interface ConversationTranscriptProps {
+  pagination?: ReversePagination;
+  listRef: Ref<HistoryListHandle>;
+  onAtBottomChange: (value: boolean) => void;
   conversationId?: string;
   messages: ChatMessage[];
+  olderMessages: (ChatMessage | EvictedRow)[];
   /** True while a turn is being submitted, streamed, or cancelled. */
   runInFlight: boolean;
   /**
-   * Called with the latest assistant message id.
+   * Called with the prompt for the latest assistant reply.
    * Omitted when the composer cannot accept another turn.
    */
-  onRetry?: (messageId: string) => void;
+  onRetry?: (prompt: string) => void;
 }
 
 export function ConversationTranscript({
+  pagination,
+  listRef,
+  onAtBottomChange,
   conversationId,
   messages,
+  olderMessages,
   runInFlight,
   onRetry,
 }: ConversationTranscriptProps) {
-  if (messages.length === 0) {
+  // A virtual row unmounts when it leaves the overscan range. Keep expanded
+  // panels here so the row returns at the same height when revisited.
+  const [openPanels, setOpenPanels] = useState(() => new Set<string>());
+  const onPanelChange = useCallback((id: string, open: boolean) => {
+    setOpenPanels((current) => {
+      if (current.has(id) === open) return current;
+      const next = new Set(current);
+      if (open) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+
+  if (!messages.length && !olderMessages.length) {
     return (
       <p className="py-8 text-center text-xs text-zinc-400 dark:text-zinc-500">
         Send a message to start this conversation.
@@ -33,41 +60,51 @@ export function ConversationTranscript({
     );
   }
 
-  const retryMessageId =
-    onRetry && !runInFlight ? retryableAssistantMessageId(messages) : null;
-
-  let latestAssistantId: string | null = null;
-  for (let i = messages.length - 1; i >= 0; i -= 1) {
-    if (messages[i]?.role === "assistant") {
-      latestAssistantId = messages[i]!.id;
-      break;
-    }
-  }
+  const turn = latestAssistantTurn(messages, olderMessages);
+  const prompt = turn.prompt;
+  const retry =
+    onRetry && !runInFlight && prompt ? () => onRetry(prompt) : undefined;
 
   return (
-    <div className="flex flex-col gap-6">
-      {messages.map((message) => (
+    <VirtualHistoryList
+      listRef={listRef}
+      onAtBottomChange={onAtBottomChange}
+      label="Conversation history"
+      className="scrollbar-thin min-h-0 flex-1 px-4 sm:px-8"
+      contentClassName="mx-auto w-full max-w-2xl"
+      gap={24}
+      paddingStart={32}
+      paddingEnd={40}
+      pagination={pagination}
+      older={olderMessages}
+      recent={messages}
+      renderItem={(message) => (
         <MessageBubble
-          key={message.id}
           conversationId={conversationId}
           message={message}
-          isLatestAssistant={message.id === latestAssistantId}
-          onRetry={message.id === retryMessageId ? onRetry : undefined}
+          drawerOpen={openPanels.has(message.id)}
+          onPanelChange={onPanelChange}
+          isLatestAssistant={message.id === turn.id}
+          onRetry={message.id === turn.id ? retry : undefined}
         />
-      ))}
-    </div>
+      )}
+    />
   );
 }
 
 interface MessageBubbleProps {
+  drawerOpen: boolean;
+  onPanelChange: (id: string, open: boolean) => void;
   conversationId?: string;
   message: ChatMessage;
   isLatestAssistant: boolean;
-  onRetry?: (messageId: string) => void;
+  onRetry?: () => void;
 }
 
 const MessageBubble = memo(
   function MessageBubble({
+    drawerOpen,
+    onPanelChange,
     conversationId,
     message,
     isLatestAssistant,
@@ -82,15 +119,17 @@ const MessageBubble = memo(
     const showFooterBar = hasCitedSources || showActions;
 
     const sourcesPanelId = useId();
-    const [drawerOpen, setDrawerOpen] = useState(false);
     const [highlightedCitation, setHighlightedCitation] = useState<
       number | null
     >(null);
 
-    const handleSelectSource = useCallback((citation: number) => {
-      setDrawerOpen(true);
-      setHighlightedCitation(citation);
-    }, []);
+    const handleSelectSource = useCallback(
+      (citation: number) => {
+        onPanelChange(message.id, true);
+        setHighlightedCitation(citation);
+      },
+      [message.id, onPanelChange]
+    );
 
     return (
       <div className={assistant ? "group/turn w-full" : "flex justify-end"}>
@@ -132,7 +171,7 @@ const MessageBubble = memo(
                     count={citedSources.length}
                     open={drawerOpen}
                     panelId={sourcesPanelId}
-                    onToggle={() => setDrawerOpen((prev) => !prev)}
+                    onToggle={() => onPanelChange(message.id, !drawerOpen)}
                   />
                 ) : null}
 
@@ -150,7 +189,7 @@ const MessageBubble = memo(
                     rating={message.feedback}
                     content={message.content}
                     quiet={!isLatestAssistant}
-                    onRetry={onRetry ? () => onRetry(message.id) : undefined}
+                    onRetry={onRetry}
                   />
                 ) : null}
               </div>
@@ -176,6 +215,8 @@ const MessageBubble = memo(
     );
   },
   (prev, next) =>
+    prev.drawerOpen === next.drawerOpen &&
+    prev.onPanelChange === next.onPanelChange &&
     prev.conversationId === next.conversationId &&
     prev.isLatestAssistant === next.isLatestAssistant &&
     prev.message.id === next.message.id &&

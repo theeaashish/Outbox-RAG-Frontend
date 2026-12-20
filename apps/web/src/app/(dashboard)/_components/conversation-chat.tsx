@@ -1,9 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { ArrowDown } from "lucide-react";
-import { cx } from "@repo/ui";
-import { toast } from "sonner";
+import {
+  mapPageRows,
+  type CursorPageSlot,
+  type EvictedRow,
+} from "@/lib/cursor-pages";
+import type { ReversePagination } from "@/hooks/use-reverse-infinite-scroll";
 import {
   AiChatComposer,
   DEFAULT_EFFORT,
@@ -13,7 +17,6 @@ import {
   type ComposerSubmitData,
   type Model,
 } from "@/components/ai-chat";
-import { promptForRetry } from "@/app/(dashboard)/_components/assistant-turn";
 import {
   ChatWelcome,
   type ChatWelcomeProject,
@@ -27,6 +30,8 @@ import {
   type Message,
 } from "@/features/conversations";
 import {
+  mapSavedMessage,
+  messagesAfterHistory,
   DEFAULT_MODEL,
   FALLBACK_CHAT_MODELS,
   formatChatModelOption,
@@ -90,43 +95,10 @@ function ConversationHistoryGate({
   conversationId,
   project,
 }: ConversationChatProps) {
-  const historyQuery = useConversationChatHistory(conversationId);
-  const [initialHistory, setInitialHistory] = useState<Message[] | null>(null);
+  const { history, pagination, reconcileHistory } =
+    useConversationChatHistory(conversationId);
 
-  useEffect(() => {
-    if (
-      initialHistory === null &&
-      historyQuery.isSuccess &&
-      historyQuery.isFetchedAfterMount &&
-      !historyQuery.isFetching &&
-      !historyQuery.isRefetchError
-    ) {
-      setInitialHistory(historyQuery.data);
-    }
-  }, [
-    historyQuery.data,
-    historyQuery.isFetchedAfterMount,
-    historyQuery.isFetching,
-    historyQuery.isRefetchError,
-    historyQuery.isSuccess,
-    initialHistory,
-  ]);
-
-  useEffect(() => {
-    if (initialHistory === null && historyQuery.error) {
-      toast.error("Conversation history could not be loaded.");
-    }
-  }, [historyQuery.error, initialHistory]);
-
-  const refetch = historyQuery.refetch;
-  const reconcileHistory = useCallback(async () => {
-    const result = await refetch({ cancelRefetch: true });
-    if (result.error) throw result.error;
-    if (!result.data) throw new Error("Conversation history was unavailable");
-    return result.data;
-  }, [refetch]);
-
-  if (initialHistory === null) {
+  if (!history) {
     return (
       <ChatSurface
         conversationId={conversationId}
@@ -142,7 +114,9 @@ function ConversationHistoryGate({
     <ConversationChatRuntime
       key={conversationId}
       conversationId={conversationId}
-      history={historyQuery.data ?? initialHistory}
+      history={history.recent}
+      older={history.pages}
+      pagination={pagination}
       reconcileHistory={reconcileHistory}
       project={project}
     />
@@ -150,6 +124,8 @@ function ConversationHistoryGate({
 }
 
 function ConversationChatRuntime({
+  older,
+  pagination,
   conversationId,
   history,
   reconcileHistory,
@@ -157,6 +133,8 @@ function ConversationChatRuntime({
 }: {
   conversationId: string;
   history: Message[];
+  older: CursorPageSlot<Message>[];
+  pagination?: ReversePagination;
   reconcileHistory: () => Promise<Message[]>;
   project?: ChatWelcomeProject;
 }) {
@@ -165,6 +143,12 @@ function ConversationChatRuntime({
     history,
     reconcileHistory,
   });
+  // Keep older pages out of the live chat client and outgoing stream requests.
+  const past = useMemo(
+    () =>
+      mapPageRows(older, (message) => mapSavedMessage(message, conversationId)),
+    [older, conversationId]
+  );
   const { projects, openNewChat, takeFirstMessage } = useDashboardProjects();
   const { submit } = composer;
 
@@ -188,7 +172,9 @@ function ConversationChatRuntime({
   return (
     <ChatSurface
       conversationId={conversationId}
-      messages={composer.messages}
+      messages={messagesAfterHistory(composer.messages, past)}
+      olderMessages={past}
+      pagination={pagination}
       composer={composer}
       project={project}
       projects={projects}
@@ -197,32 +183,36 @@ function ConversationChatRuntime({
   );
 }
 
+const emptyMessages: ChatMessage[] = [];
+
 function ChatSurface({
+  olderMessages = emptyMessages,
   conversationId,
   messages,
   composer,
   project,
   projects,
   onProjectChange,
+  pagination,
   isLoadingHistory = false,
 }: {
   conversationId: string;
   messages: ChatMessage[];
+  olderMessages?: (ChatMessage | EvictedRow)[];
   composer: ChatSurfaceComposer;
   project?: ChatWelcomeProject;
   projects?: readonly ChatWelcomeProject[];
   onProjectChange?: (projectId: string) => void;
+  pagination?: ReversePagination;
   isLoadingHistory?: boolean;
 }) {
-  const { scrollContainerRef, contentRef, scrollToBottom, isAtBottom } =
+  const { listRef, setIsAtBottom, scrollToBottom, isAtBottom } =
     useChatScroll();
 
   const handleSubmit = useCallback(
     (data: ComposerSubmitData) => {
       composer.submit(data);
-      requestAnimationFrame(() => {
-        scrollToBottom("smooth");
-      });
+      requestAnimationFrame(scrollToBottom);
     },
     [composer, scrollToBottom]
   );
@@ -233,11 +223,8 @@ function ChatSurface({
     composer.status === "cancelling";
 
   const handleRetry = useCallback(
-    (messageId: string) => {
+    (text: string) => {
       if (composer.disabled || runInFlight) return;
-
-      const text = promptForRetry(messages, messageId);
-      if (!text) return;
 
       handleSubmit({
         text,
@@ -248,7 +235,6 @@ function ChatSurface({
       });
     },
     [
-      messages,
       composer.disabled,
       composer.model,
       composer.effort,
@@ -284,7 +270,8 @@ function ChatSurface({
     />
   );
 
-  const showEmptyWelcome = !isLoadingHistory && messages.length === 0;
+  const hasMessages = olderMessages.length > 0 || messages.length > 0;
+  const showEmptyWelcome = !isLoadingHistory && !hasMessages;
 
   if (showEmptyWelcome) {
     return (
@@ -300,45 +287,44 @@ function ChatSurface({
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-      {/* Scrollable messages container */}
-      <div
-        ref={scrollContainerRef}
-        className="scrollbar-thin flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 sm:px-8"
-      >
+      {pagination?.loadingOlder && (
         <div
-          ref={contentRef}
-          className={cx(
-            "mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 pt-4 pb-6",
-            isLoadingHistory ? "justify-center" : "justify-start"
-          )}
+          role="status"
+          className="pointer-events-none absolute top-2 z-10 self-center rounded-full bg-white px-3 py-1 text-xs text-zinc-600 shadow-sm dark:bg-zinc-900 dark:text-zinc-300"
         >
-          {isLoadingHistory ? (
-            <div className="space-y-3 py-8" aria-label="Loading conversation">
-              <div className="ml-auto h-9 w-56 animate-pulse rounded-3xl bg-zinc-100 dark:bg-zinc-800/70" />
-              <div className="h-4 w-3/4 animate-pulse rounded bg-zinc-100 dark:bg-zinc-800/70" />
-              <div className="h-4 w-1/2 animate-pulse rounded bg-zinc-100 dark:bg-zinc-800/70" />
-            </div>
-          ) : (
-            <ConversationTranscript
-              conversationId={conversationId}
-              messages={messages}
-              runInFlight={runInFlight}
-              onRetry={
-                composer.disabled || runInFlight ? undefined : handleRetry
-              }
-            />
-          )}
+          Loading older messages…
         </div>
-      </div>
+      )}
+      {isLoadingHistory ? (
+        <div
+          className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-3 px-4 py-8"
+          aria-label="Loading conversation"
+        >
+          <div className="ml-auto h-9 w-56 animate-pulse rounded-3xl bg-zinc-100 dark:bg-zinc-800/70" />
+          <div className="h-4 w-3/4 animate-pulse rounded bg-zinc-100 dark:bg-zinc-800/70" />
+          <div className="h-4 w-1/2 animate-pulse rounded bg-zinc-100 dark:bg-zinc-800/70" />
+        </div>
+      ) : (
+        <ConversationTranscript
+          listRef={listRef}
+          onAtBottomChange={setIsAtBottom}
+          pagination={pagination}
+          conversationId={conversationId}
+          olderMessages={olderMessages}
+          messages={messages}
+          runInFlight={runInFlight}
+          onRetry={composer.disabled || runInFlight ? undefined : handleRetry}
+        />
+      )}
 
       {/* Fixed bottom composer area with anchored scroll button */}
       <div className="relative shrink-0 px-4 pb-4 pt-2 sm:px-8">
         {/* Floating Scroll to Bottom Button anchored directly above composer */}
-        {!isAtBottom && messages.length > 0 && (
+        {!isAtBottom && hasMessages && (
           <div className="pointer-events-none absolute bottom-full left-0 right-0 z-10 flex justify-center pb-3">
             <button
               type="button"
-              onClick={() => scrollToBottom("smooth")}
+              onClick={scrollToBottom}
               className="pointer-events-auto flex size-8 items-center justify-center rounded-full border border-zinc-200/80 bg-white/95 text-zinc-600 shadow-md backdrop-blur-sm transition-all hover:bg-white hover:text-zinc-900 hover:scale-105 active:scale-95 dark:border-zinc-700/80 dark:bg-zinc-800/95 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
               aria-label="Scroll to bottom"
             >

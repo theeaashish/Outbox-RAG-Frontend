@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { UIMessage } from "@tanstack/ai-react";
-import { mapUiMessagesToChatMessages } from "./mappers";
+import { messagesAfterHistory, mapUiMessagesToChatMessages } from "./mappers";
 
 function assistant(id: string, content: string): UIMessage {
   return { id, role: "assistant", parts: [{ type: "text", content }] };
@@ -46,4 +46,23 @@ describe("assistant message settlement", () => {
     });
     assert.equal(mapped[0]?.status, "streaming");
   });
+});
+
+it("renders each reply once while the live window catches up to the cache", () => {
+  const render = (ids: string[]) =>
+    mapUiMessagesToChatMessages(
+      ids.map((id) => assistant(id, id)),
+      "conversation",
+      {
+        activeAssistantId: null,
+        activeSources: [],
+        historyByMessageId: new Map(),
+      }
+    );
+  const older = render(["1", "2", "3"]);
+  const pending = render(["2", "3", "4", "5"]);
+  const settled = render(["4", "5"]);
+  assert.deepEqual(messagesAfterHistory(pending, older), settled);
+  assert.equal(messagesAfterHistory(settled, older), settled);
+  assert.equal(messagesAfterHistory(pending, []), pending);
 });
