@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import {
-  observeCustomEvent,
-  parseConversationTitleEvent,
-  type AgUiRunFence,
-} from "./ag-ui-protocol";
+import { observeCustomEvent, type AgUiRunFence } from "./ag-ui-protocol";
 
 function makeActiveRun(overrides: Partial<AgUiRunFence> = {}): AgUiRunFence {
   return {
@@ -21,14 +17,12 @@ function makeActiveRun(overrides: Partial<AgUiRunFence> = {}): AgUiRunFence {
 
 describe("conversation.title AG-UI event handling", () => {
   it("parses valid conversation.title payloads", () => {
-    const parsed = parseConversationTitleEvent({
+    const parsed = observeCustomEvent(makeActiveRun(), "conversation.title", {
       conversationId: "conv-123",
       title: "  PostgreSQL Partitioning Guide  ",
     });
-    assert.equal(parsed.success, true);
-    if (parsed.success) {
-      assert.equal(parsed.data.title, "PostgreSQL Partitioning Guide");
-    }
+    assert.equal(parsed.type, "conversation.title");
+    assert.equal(parsed.title, "PostgreSQL Partitioning Guide");
   });
 
   it("accepts valid conversation.title custom events during active runs", () => {

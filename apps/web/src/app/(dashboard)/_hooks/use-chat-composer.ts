@@ -183,7 +183,7 @@ export function useChatComposer({
     async (run: ActiveRun) => {
       if (!isCurrentRun(run) || !mountedRef.current) return;
 
-      const stopped = run.stopRequested;
+      const stopped = run.stopRequested || run.terminal?.type === "cancelled";
       const finished = run.terminal?.type === "finished" && !stopped;
       const runFailure =
         !finished && !stopped

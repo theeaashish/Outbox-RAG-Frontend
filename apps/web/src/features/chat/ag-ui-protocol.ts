@@ -3,52 +3,41 @@ import type { UseChatOptions } from "@tanstack/ai-react";
 import { isApiError } from "@/lib/api";
 import type { ChatSource } from "./types";
 
-const citationSourceSchema = z
-  .object({
-    id: z.string().uuid().optional(),
-    citation: z.number().int().positive(),
-    is_cited: z.boolean().optional(),
-    source_order: z.number().int().nonnegative().optional(),
-    document_id: z.string().uuid().nullable().optional(),
-    document_chunk_id: z.string().uuid().nullable().optional(),
-    document_name: z.string(),
-    chunk_index: z.number().int().nonnegative(),
-    score: z.number(),
-    page_start: z.number().int().nullable().optional(),
-    page_end: z.number().int().nullable().optional(),
-  })
-  .passthrough();
+const sourceSchema = z.looseObject({
+  id: z.uuid().optional(),
+  citation: z.number().int().positive(),
+  is_cited: z.boolean().optional(),
+  document_id: z.uuid().nullable().optional(),
+  document_name: z.string(),
+  chunk_index: z.number().int().nonnegative(),
+  score: z.number(),
+  page_start: z.number().int().nullable().optional(),
+  page_end: z.number().int().nullable().optional(),
+});
 
-const metadataSchema = z
-  .object({
-    conversationId: z.string().uuid(),
-    sourceCount: z.number().int().nonnegative(),
-  })
-  .strict();
+const metadataSchema = z.strictObject({
+  conversationId: z.uuid(),
+  sourceCount: z.number().int().nonnegative(),
+});
 
-const citationsSchema = z
-  .object({
-    sources: z.array(citationSourceSchema),
-  })
-  .strict();
+const citationsSchema = z.strictObject({
+  sources: z.array(
+    sourceSchema.extend({
+      source_order: z.number().int().nonnegative().optional(),
+      document_chunk_id: z.uuid().nullable().optional(),
+    })
+  ),
+});
 
-const sourcesFinalSourceSchema = z
-  .object({
-    id: z.string().uuid().optional(),
-    citation: z.number().int().positive(),
-    documentId: z.string().uuid().nullable().optional(),
-    document_id: z.string().uuid().nullable().optional(),
-    documentName: z.string().optional(),
-    document_name: z.string().optional(),
-    chunkIndex: z.number().int().nonnegative().optional(),
-    chunk_index: z.number().int().nonnegative().optional(),
-    score: z.number(),
-    isCited: z.boolean().optional(),
-    is_cited: z.boolean().optional(),
-    page_start: z.number().int().nullable().optional(),
-    page_end: z.number().int().nullable().optional(),
+// Final sources accept the current camelCase payload and legacy snake_case.
+const sourcesFinalSourceSchema = sourceSchema
+  .partial({ document_name: true, chunk_index: true })
+  .extend({
+    documentId: sourceSchema.shape.document_id,
+    documentName: sourceSchema.shape.document_name.optional(),
+    chunkIndex: sourceSchema.shape.chunk_index.optional(),
+    isCited: sourceSchema.shape.is_cited,
   })
-  .passthrough()
   .transform(
     (item): ChatSource => ({
       id: item.id,
@@ -63,18 +52,14 @@ const sourcesFinalSourceSchema = z
     })
   );
 
-const sourcesFinalSchema = z
-  .object({
-    sources: z.array(sourcesFinalSourceSchema),
-  })
-  .strict();
+const sourcesFinalSchema = z.strictObject({
+  sources: z.array(sourcesFinalSourceSchema),
+});
 
-const conversationTitleSchema = z
-  .object({
-    conversationId: z.string().min(1),
-    title: z.string().trim().min(1),
-  })
-  .strict();
+const conversationTitleSchema = z.strictObject({
+  conversationId: z.string().min(1),
+  title: z.string().trim().min(1),
+});
 
 export type ChatMetadataEvent = z.infer<typeof metadataSchema>;
 export type ChatCitationsEvent = z.infer<typeof citationsSchema>;
@@ -94,6 +79,7 @@ export type AgUiRunPhase =
 
 export type AgUiRunTerminal =
   | { type: "finished" }
+  | { type: "cancelled" }
   | { type: "error"; code?: string };
 
 export interface AgUiRunFence {
@@ -104,11 +90,15 @@ export interface AgUiRunFence {
   sourceCount?: number;
   metadataSeen: boolean;
   citationsSeen: boolean;
+  assistantMessageId?: string;
+  sourcesFinalSeen?: boolean;
+  textEnded?: boolean;
   terminal?: AgUiRunTerminal;
 }
 
 export type RunEventResult = "accepted" | "ignored" | "protocol-error";
 export type CustomEventResult =
+  | { type: "ignored" }
   | { type: "accepted" }
   | { type: "citations"; sources: ChatCitationsEvent["sources"] }
   | { type: "sources.final"; sources: ChatSource[] }
@@ -135,27 +125,24 @@ export interface ChatFailure {
   reconcile: boolean;
 }
 
-export function parseMetadataEvent(data: unknown) {
-  return metadataSchema.safeParse(data);
-}
-
-export function parseCitationsEvent(data: unknown) {
-  return citationsSchema.safeParse(data);
-}
-
-export function parseSourcesFinalEvent(data: unknown) {
-  return sourcesFinalSchema.safeParse(data);
-}
-
-export function parseConversationTitleEvent(data: unknown) {
-  return conversationTitleSchema.safeParse(data);
-}
-
 export function observeRunEvent(
   run: AgUiRunFence,
   chunk: ChatStreamChunk
 ): RunEventResult {
-  if (run.phase === "stopping" || run.phase === "terminal") return "ignored";
+  if (run.phase === "stopping" || run.terminal?.type === "error")
+    return "ignored";
+
+  // A failure can precede RUN_STARTED or supersede success during the final flush.
+  if (chunk.type === "RUN_ERROR") {
+    run.terminal = {
+      type: "error",
+      ...(typeof chunk.code === "string" ? { code: chunk.code } : {}),
+    };
+    run.phase = "terminal";
+    return "accepted";
+  }
+
+  if (run.phase === "terminal") return "ignored";
 
   if (chunk.type === "RUN_STARTED") {
     if (
@@ -172,32 +159,51 @@ export function observeRunEvent(
     return "accepted";
   }
 
-  if (chunk.type === "RUN_FINISHED") {
+  if (run.phase !== "active") return "protocol-error";
+
+  if (chunk.type === "TEXT_MESSAGE_START") {
     if (
-      run.phase !== "active" ||
-      !run.runId ||
-      chunk.runId !== run.runId ||
-      chunk.threadId !== run.conversationId ||
-      !run.metadataSeen ||
-      !run.citationsSeen
+      run.assistantMessageId ||
+      !chunk.messageId ||
+      chunk.role !== "assistant"
     ) {
-      run.terminal = { type: "error", code: "PROTOCOL_ERROR" };
-      run.phase = "terminal";
       return "protocol-error";
     }
-
-    run.terminal = { type: "finished" };
-    run.phase = "terminal";
+    run.assistantMessageId = chunk.messageId;
     return "accepted";
   }
 
-  if (chunk.type === "RUN_ERROR") {
-    if (run.phase !== "active") return "protocol-error";
+  if (chunk.type === "TEXT_MESSAGE_END") {
+    if (
+      !run.assistantMessageId ||
+      chunk.messageId !== run.assistantMessageId ||
+      run.textEnded
+    ) {
+      return "protocol-error";
+    }
+    run.textEnded = true;
+    return "accepted";
+  }
 
-    run.terminal = {
-      type: "error",
-      ...(typeof chunk.code === "string" ? { code: chunk.code } : {}),
-    };
+  if (chunk.type === "RUN_FINISHED") {
+    if (chunk.runId !== run.runId || chunk.threadId !== run.conversationId) {
+      return "protocol-error";
+    }
+
+    // TanStack forwards AG-UI 1.0 cancellation but its types only list success and interrupt.
+    const outcome: string | undefined = chunk.outcome?.type;
+    if (outcome === "cancelled") {
+      run.terminal = { type: "cancelled" };
+    } else {
+      if (
+        (outcome !== undefined && outcome !== "success") ||
+        !run.sourcesFinalSeen ||
+        !run.textEnded
+      ) {
+        return "protocol-error";
+      }
+      run.terminal = { type: "finished" };
+    }
     run.phase = "terminal";
     return "accepted";
   }
@@ -213,7 +219,7 @@ export function observeCustomEvent(
   if (run.phase !== "active") return { type: "protocol-error" };
 
   if (eventType === "metadata") {
-    const parsed = parseMetadataEvent(data);
+    const parsed = metadataSchema.safeParse(data);
     if (
       !parsed.success ||
       run.metadataSeen ||
@@ -228,7 +234,7 @@ export function observeCustomEvent(
   }
 
   if (eventType === "citations") {
-    const parsed = parseCitationsEvent(data);
+    const parsed = citationsSchema.safeParse(data);
     if (
       !parsed.success ||
       !run.metadataSeen ||
@@ -243,16 +249,22 @@ export function observeCustomEvent(
   }
 
   if (eventType === "sources.final") {
-    const parsed = parseSourcesFinalEvent(data);
-    if (!parsed.success || !run.metadataSeen || !run.citationsSeen) {
+    const parsed = sourcesFinalSchema.safeParse(data);
+    if (
+      !parsed.success ||
+      !run.metadataSeen ||
+      !run.citationsSeen ||
+      run.sourcesFinalSeen
+    ) {
       return { type: "protocol-error" };
     }
 
+    run.sourcesFinalSeen = true;
     return { type: "sources.final", sources: parsed.data.sources };
   }
 
   if (eventType === "conversation.title") {
-    const parsed = parseConversationTitleEvent(data);
+    const parsed = conversationTitleSchema.safeParse(data);
     if (
       !parsed.success ||
       !run.metadataSeen ||
@@ -270,7 +282,7 @@ export function observeCustomEvent(
     };
   }
 
-  return { type: "protocol-error" };
+  return { type: "ignored" };
 }
 
 export function protocolFailure(): ChatFailure {
