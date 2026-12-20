@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
@@ -30,10 +30,10 @@ import {
 } from "@repo/ui";
 import { toast } from "sonner";
 import { panelSurfaceClassName } from "../panel";
-import { filterProjects } from "./sidebar-data";
+
 import { useDashboardProjects } from "./sidebar-data-provider";
 import { SidebarNavItem, type NavAction } from "./sidebar-nav-item";
-import { ProjectNode } from "./project-node";
+import { SidebarProjects } from "./sidebar-projects";
 import { QuickSearch } from "./quick-search";
 import { useHotkey } from "@/app/(dashboard)/_hooks/use-hotkey";
 import {
@@ -62,7 +62,6 @@ export function DashboardSidebar({
     retryProjects,
     activeSessionId,
     activeProjectId,
-    setSearching,
     toggleProject,
     openNewChat,
     deleteChat,
@@ -96,13 +95,6 @@ export function DashboardSidebar({
     setQuery("");
   }, []);
 
-  const hasQuery = Boolean(query.trim());
-  useEffect(() => {
-    if (!hasQuery) return;
-    setSearching(true);
-    return () => setSearching(false);
-  }, [hasQuery, setSearching]);
-
   const handleSearchHotkey = useCallback(
     (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -135,11 +127,6 @@ export function DashboardSidebar({
       handleNavigateSession();
     },
     [openNewChat, handleNavigateSession]
-  );
-
-  const visibleProjects = useMemo(
-    () => filterProjects(projects, query),
-    [projects, query]
   );
 
   const primaryActions: NavAction[] = [
@@ -342,32 +329,20 @@ export function DashboardSidebar({
                 </button>
               </div>
             )}
-            {!projectsLoading &&
-              !projectsError &&
-              visibleProjects.map((project) => (
-                <ProjectNode
-                  key={project.id}
-                  project={project}
-                  query={query.trim()}
-                  collapsed={collapsed}
-                  activeSessionId={activeSessionId}
-                  onToggle={toggleProject}
-                  onNewChat={handleNewChat}
-                  onNavigateSession={handleNavigateSession}
-                  onDeleteSession={deleteChat}
-                  onDeleteProject={deleteProject}
-                />
-              ))}
-            {!collapsed &&
-              !projectsLoading &&
-              !projectsError &&
-              visibleProjects.length === 0 && (
-                <p className="px-2 py-1 text-xs text-zinc-500 dark:text-zinc-400">
-                  {projects.length === 0
-                    ? "No projects yet."
-                    : "No matching projects or chats."}
-                </p>
-              )}
+            {!projectsLoading && !projectsError && (
+              <SidebarProjects
+                projects={projects}
+                query={query.trim()}
+                collapsed={collapsed}
+                activeProjectId={activeProjectId}
+                activeSessionId={activeSessionId}
+                onToggle={toggleProject}
+                onNewChat={handleNewChat}
+                onNavigateSession={handleNavigateSession}
+                onDeleteSession={deleteChat}
+                onDeleteProject={deleteProject}
+              />
+            )}
           </div>
         </div>
       </div>

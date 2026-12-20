@@ -22,7 +22,11 @@ import {
 } from "@repo/ui";
 import { usePathname } from "next/navigation";
 import { projectPath } from "@/app/(dashboard)/_lib/project-path";
-import type { ChatSession, ProjectItem } from "./sidebar-data";
+import {
+  useConversation,
+  useProjectConversations,
+} from "@/features/conversations";
+import { toSession, type ChatSession, type ProjectItem } from "./sidebar-data";
 
 interface SessionRowProps {
   session: ChatSession;
@@ -131,11 +135,9 @@ export function ProjectNode({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const sessions = (project.sessions ?? []).filter((session) =>
-    session.title.toLowerCase().includes(query.toLowerCase())
-  );
+  const sessions = project.sessions ?? [];
   const expanded = query ? sessions.length > 0 : Boolean(project.expanded);
-  const showSessions = !collapsed && expanded && sessions.length > 0;
+
   const FolderIcon = expanded ? RiFolderOpenLine : RiFolder6Line;
 
   const handleDelete = async () => {
@@ -290,60 +292,138 @@ export function ProjectNode({
         onConfirm={handleDelete}
       />
 
-      {!collapsed && expanded && project.sessionsLoading && (
+      {!collapsed &&
+        expanded &&
+        (query ? (
+          <SessionList
+            sessions={sessions}
+            project={project}
+            activeSessionId={activeSessionId}
+            onNavigateSession={onNavigateSession}
+            onDeleteSession={onDeleteSession}
+          />
+        ) : (
+          <ProjectChats
+            key={project.knowledgeBaseId}
+            project={project}
+            activeSessionId={activeSessionId}
+            onNavigateSession={onNavigateSession}
+            onDeleteSession={onDeleteSession}
+          />
+        ))}
+    </div>
+  );
+}
+
+type SessionListProps = Pick<
+  ProjectNodeProps,
+  "project" | "activeSessionId" | "onNavigateSession" | "onDeleteSession"
+>;
+
+function SessionList({
+  sessions,
+  project,
+  activeSessionId,
+  onNavigateSession,
+  onDeleteSession,
+}: SessionListProps & { sessions: ChatSession[] }) {
+  return (
+    <div className="ms-4 mt-0.5 flex flex-col gap-0.5 border-l border-zinc-200 ps-2 dark:border-zinc-800">
+      {sessions.map((session) => (
+        <SessionRow
+          key={session.id}
+          session={session}
+          selected={session.id === activeSessionId}
+          onNavigate={onNavigateSession}
+          onDelete={(sessionId) => onDeleteSession(project.id, sessionId)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function ProjectChats(props: SessionListProps) {
+  const { project, activeSessionId } = props;
+  const chats = useProjectConversations(project.knowledgeBaseId);
+  // The route gate owns the detail request. Subscribe without fetching it again.
+  const { data: active } = useConversation(activeSessionId ?? undefined, false);
+  const sessions = chats.conversations.map((chat) =>
+    toSession(project.id, chat)
+  );
+  if (
+    active &&
+    active.knowledge_base_id === project.knowledgeBaseId &&
+    !sessions.some((session) => session.id === active.id)
+  ) {
+    sessions.push(toSession(project.id, active));
+  }
+
+  if (chats.isLoading)
+    return (
+      <div
+        role="status"
+        aria-label={`Loading chats in ${project.name}`}
+        className="ms-4 mt-0.5 flex flex-col gap-1 border-l border-zinc-200 py-1 ps-2 dark:border-zinc-800"
+      >
+        <Skeleton className="h-5 w-4/5 rounded" />
+        <Skeleton className="h-5 w-3/5 rounded" />
+        <Skeleton className="h-5 w-2/3 rounded" />
+      </div>
+    );
+
+  return (
+    <>
+      {sessions.length > 0 && <SessionList {...props} sessions={sessions} />}
+      {chats.isError ? (
         <div
-          role="status"
-          aria-label={`Loading chats in ${project.name}`}
-          className="ms-4 mt-0.5 flex flex-col gap-1 border-l border-zinc-200 py-1 ps-2 dark:border-zinc-800"
+          role="alert"
+          className="ms-4 flex items-center justify-between gap-2 ps-3 text-xs text-rose-600"
         >
-          <Skeleton className="h-5 w-4/5 rounded" />
-          <Skeleton className="h-5 w-3/5 rounded" />
-          <Skeleton className="h-5 w-2/3 rounded" />
-        </div>
-      )}
-      {!collapsed &&
-        expanded &&
-        !project.sessionsLoading &&
-        project.sessionsError && (
-          <div
-            role="alert"
-            className="ms-4 mt-0.5 flex items-center justify-between gap-2 border-l border-zinc-200 py-1 ps-3 text-xs text-rose-600 dark:border-zinc-800 dark:text-rose-400"
+          Couldn’t load chats
+          <button
+            type="button"
+            onClick={() => void chats.retry()}
+            className="cursor-pointer underline"
           >
-            <span className="truncate">Couldn’t load chats</span>
-            {project.onRetrySessions && (
-              <button
-                type="button"
-                onClick={project.onRetrySessions}
-                className="shrink-0 cursor-pointer font-medium text-accent-600 underline underline-offset-2 dark:text-accent-400"
-              >
-                Retry
-              </button>
-            )}
-          </div>
-        )}
-      {!collapsed &&
-        expanded &&
-        !project.sessionsLoading &&
-        !project.sessionsError &&
-        !query &&
-        project.sessions?.length === 0 && (
+            Retry
+          </button>
+        </div>
+      ) : (
+        !sessions.length &&
+        !chats.hasMore && (
           <p className="ms-4 mt-0.5 border-l border-zinc-200 py-1 ps-3 text-xs text-zinc-400 dark:border-zinc-800 dark:text-zinc-500">
             No chats yet
           </p>
-        )}
-      {showSessions && (
-        <div className="ms-4 mt-0.5 flex flex-col gap-0.5 border-l border-zinc-200 ps-2 dark:border-zinc-800">
-          {sessions.map((session) => (
-            <SessionRow
-              key={session.id}
-              session={session}
-              selected={session.id === activeSessionId}
-              onNavigate={onNavigateSession}
-              onDelete={(sessionId) => onDeleteSession(project.id, sessionId)}
-            />
-          ))}
+        )
+      )}
+      {(chats.hasMore || chats.canShowLess) && (
+        <div className="ms-4 flex flex-wrap gap-3 border-l border-zinc-200 ps-4 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+          {chats.hasMore && (
+            <button
+              type="button"
+              className="h-7 cursor-pointer hover:underline disabled:cursor-wait"
+              disabled={chats.isFetching}
+              onClick={chats.loadMore}
+            >
+              {chats.isLoadingMore
+                ? "Loading…"
+                : chats.isLoadMoreError
+                  ? "Retry loading more"
+                  : "Show more"}
+            </button>
+          )}
+          {chats.canShowLess && (
+            <button
+              type="button"
+              className="h-7 cursor-pointer hover:underline"
+              disabled={chats.isFetching}
+              onClick={chats.showLess}
+            >
+              Show less
+            </button>
+          )}
         </div>
       )}
-    </div>
+    </>
   );
 }

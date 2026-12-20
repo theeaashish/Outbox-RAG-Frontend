@@ -12,6 +12,7 @@ import {
   listMessages,
   setMessageFeedback,
 } from "./api";
+import { changeProjectConversations } from "./project-conversation-cache";
 import { conversationKeys } from "./keys";
 import type { FeedbackRating } from "./types";
 
@@ -25,13 +26,16 @@ export function useConversations(knowledgeBaseId: string | undefined) {
   });
 }
 
-export function useConversation(conversationId: string | undefined) {
+export function useConversation(
+  conversationId: string | undefined,
+  enabled = true
+) {
   return useQuery({
     queryKey: conversationId
       ? conversationKeys.detail(conversationId)
       : conversationKeys.all,
     queryFn: ({ signal }) => getConversation(conversationId!, { signal }),
-    enabled: Boolean(conversationId),
+    enabled: enabled && Boolean(conversationId),
   });
 }
 
@@ -51,6 +55,10 @@ export function useCreateProjectConversation() {
   return useMutation({
     mutationFn: (projectId: string) => createProjectConversation(projectId),
     onSuccess: async (conversation) => {
+      void queryClient.resetQueries({ queryKey: conversationKeys.searches() });
+      changeProjectConversations(queryClient, conversation.knowledge_base_id, {
+        created: conversation,
+      });
       await queryClient.invalidateQueries({
         queryKey: conversationKeys.list(conversation.knowledge_base_id),
       });
@@ -69,6 +77,10 @@ export function useDeleteConversation() {
       knowledgeBaseId: string;
     }) => deleteConversation(conversationId),
     onSuccess: async (_, variables) => {
+      void queryClient.resetQueries({ queryKey: conversationKeys.searches() });
+      changeProjectConversations(queryClient, variables.knowledgeBaseId, {
+        deletedId: variables.conversationId,
+      });
       await queryClient.invalidateQueries({
         queryKey: conversationKeys.list(variables.knowledgeBaseId),
       });

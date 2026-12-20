@@ -8,8 +8,8 @@ import type {
 } from "./types";
 
 const V1_CONVERSATIONS_PATH = "/api/v1/conversations";
-const V2_CONVERSATIONS_PATH = "/api/v2/knowledge-bases";
-const V2_MESSAGES_PATH = "/api/v2/conversations";
+const V2_KNOWLEDGE_BASES_PATH = "/api/v2/knowledge-bases";
+const V2_CONVERSATIONS_PATH = "/api/v2/conversations";
 const V2_FEEDBACK_PATH = "/api/v2/messages";
 
 export function createProjectConversation(
@@ -33,7 +33,7 @@ export function listConversations(
   } = {}
 ): Promise<ConversationCursorPage> {
   return apiClient.get<ConversationCursorPage>(
-    `${V2_CONVERSATIONS_PATH}/${knowledgeBaseId}/conversations`,
+    `${V2_KNOWLEDGE_BASES_PATH}/${knowledgeBaseId}/conversations`,
     {
       signal: options.signal,
       params: {
@@ -41,6 +41,19 @@ export function listConversations(
         after: options.after,
         before: options.before,
       },
+    }
+  );
+}
+
+export function searchConversations(
+  term: string,
+  options: { pageSize: number; after: string | null; signal: AbortSignal }
+): Promise<ConversationCursorPage> {
+  return apiClient.get<ConversationCursorPage>(
+    `${V2_CONVERSATIONS_PATH}/search`,
+    {
+      signal: options.signal,
+      params: { q: term, page_size: options.pageSize, after: options.after },
     }
   );
 }
@@ -65,7 +78,7 @@ export function listMessages(
   } = {}
 ): Promise<MessageCursorPage> {
   return apiClient.get<MessageCursorPage>(
-    `${V2_MESSAGES_PATH}/${conversationId}/messages`,
+    `${V2_CONVERSATIONS_PATH}/${conversationId}/messages`,
     {
       signal: options.signal,
       params: {

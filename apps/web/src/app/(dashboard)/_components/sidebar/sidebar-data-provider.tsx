@@ -16,15 +16,11 @@ import {
   useRouter,
   useSearchParams,
 } from "next/navigation";
-import { useQueries } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { formatRelativeTime } from "@/utils";
-import type { ChatSession, ProjectItem } from "./sidebar-data";
+
+import type { ProjectItem } from "./sidebar-data";
 import { useDeleteProject, useProjects } from "@/features/projects";
 import {
-  conversationKeys,
-  formatConversationTitle,
-  listConversations,
   useCreateProjectConversation,
   useDeleteConversation,
 } from "@/features/conversations";
@@ -55,7 +51,6 @@ interface DashboardProjectsContextValue {
   takeFirstMessage: (conversationId: string) => ComposerSubmitData | undefined;
   deleteChat: (projectId: string, sessionId: string) => Promise<void>;
   deleteProject: (projectId: string) => Promise<void>;
-  setSearching: (searching: boolean) => void;
 }
 
 const DashboardProjectsContext =
@@ -77,7 +72,6 @@ export function DashboardProjectsProvider({
   const activeSessionId = routeIds?.conversationId ?? null;
   const params = useParams<{ projectId?: string }>();
   const searchParams = useSearchParams();
-  const [searching, setSearching] = useState(false);
 
   const {
     data: rawProjects,
@@ -112,21 +106,6 @@ export function DashboardProjectsProvider({
   const deleteConversationMutation = useDeleteConversation();
   const deleteProjectMutation = useDeleteProject();
 
-  const conversationQueries = useQueries({
-    queries: projectsList.map((project) => {
-      const isExpanded = expandedProjectIds.has(project.id);
-      const isActive = project.id === activeProjectId;
-      return {
-        queryKey: conversationKeys.list(project.knowledge_base_id),
-        queryFn: ({ signal }: { signal: AbortSignal }) =>
-          listConversations(project.knowledge_base_id, { signal }),
-        enabled:
-          Boolean(project.knowledge_base_id) &&
-          (isExpanded || isActive || searching),
-      };
-    }),
-  });
-
   const toggleProject = useCallback((projectId: string) => {
     setExpandedProjectIds((prev) => {
       const next = new Set(prev);
@@ -140,39 +119,16 @@ export function DashboardProjectsProvider({
   }, []);
 
   const projects = useMemo<ProjectItem[]>(() => {
-    return projectsList.map((project, index) => {
-      const conversationQuery = conversationQueries[index];
-      const queryResult = conversationQuery?.data?.items;
-      const sessions: ChatSession[] | undefined = queryResult?.map(
-        (conversation) => ({
-          id: conversation.id,
-          title: formatConversationTitle(conversation.title),
-          time: formatRelativeTime(conversation.updated_at),
-          href: dashboardConversationPath(project.id, conversation.id),
-        })
-      );
-
+    return projectsList.map((project) => {
       return {
         id: project.id,
         name: project.name,
         ...(project.description ? { description: project.description } : {}),
         knowledgeBaseId: project.knowledge_base_id,
         expanded: expandedProjectIds.has(project.id),
-        sessions,
-        sessionsLoading: Boolean(conversationQuery?.isLoading),
-        sessionsError: conversationQuery?.isError
-          ? conversationQuery.error instanceof Error
-            ? conversationQuery.error.message
-            : "Couldn’t load chats"
-          : null,
-        onRetrySessions: conversationQuery
-          ? () => {
-              void conversationQuery.refetch();
-            }
-          : undefined,
       };
     });
-  }, [projectsList, conversationQueries, expandedProjectIds]);
+  }, [projectsList, expandedProjectIds]);
 
   const openNewChat = useCallback(
     (projectId: string) => {
@@ -266,7 +222,6 @@ export function DashboardProjectsProvider({
       takeFirstMessage,
       deleteChat,
       deleteProject,
-      setSearching,
     }),
     [
       projects,

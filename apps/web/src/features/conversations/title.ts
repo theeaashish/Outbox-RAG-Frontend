@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import { conversationKeys } from "./keys";
+import type { ProjectConversations } from "./project-conversation-cache";
 import type { Conversation, ConversationCursorPage } from "./types";
 
 export const DEFAULT_CONVERSATION_TITLE = "New chat";
@@ -72,7 +73,27 @@ export function applyConversationTitleToCache(
     }
   );
 
+  // A renamed chat may enter or leave the current search.
+  void queryClient.resetQueries({ queryKey: conversationKeys.searches() });
   let foundInList = false;
+  for (const [key, data] of queryClient.getQueriesData<ProjectConversations>({
+    queryKey: conversationKeys.pages(),
+  })) {
+    if (!data) continue;
+    const pages = data.pages.map((page) => {
+      const { found, changed, nextItems } = updateConversationItems(
+        page.items,
+        payload.conversationId,
+        normalizedTitle
+      );
+      if (found) foundInList = true;
+      return changed ? { ...page, items: nextItems } : page;
+    });
+    if (pages.some((page, i) => page !== data.pages[i])) {
+      queryClient.setQueryData(key, { ...data, pages });
+    }
+  }
+
   const listQueries = queryClient.getQueriesData<unknown>({
     queryKey: conversationKeys.lists(),
   });
