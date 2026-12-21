@@ -1,6 +1,6 @@
 import { BoardButtonLink } from "@repo/ui";
 import { RiArrowRightLine, RiGithubFill } from "@remixicon/react";
-import { SkyBackground } from "./sky-background";
+import { HeroBackground } from "./hero-background";
 import { LogoStrip } from "./logo-strip";
 import { OutboxStage } from "./outbox-stage";
 
@@ -10,7 +10,7 @@ export function Hero() {
       aria-labelledby="hero-heading"
       className="relative flex flex-col overflow-x-clip bg-white dark:bg-zinc-950"
     >
-      <SkyBackground />
+      <HeroBackground variant="dither" />
 
       <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center px-4 pt-24 pb-12 text-center sm:px-6 sm:pt-28 sm:pb-16">
         <h1

@@ -1,14 +1,228 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   RiPauseMiniFill,
   RiPlayMiniFill,
   RiShieldCheckLine,
 } from "@remixicon/react";
-import { LogoIcon } from "@repo/ui";
+import { LogoIcon, useThemeMode } from "@repo/ui";
 import { useReducedMotion } from "@/components/stageshow-kit";
 import "./auth-showcase.css";
+
+/** 8x8 Bayer ordered-dithering threshold matrix normalized to [0, 1). */
+const BAYER_8 = [
+  0, 48, 12, 60, 3, 51, 15, 63,
+  32, 16, 44, 28, 35, 19, 47, 31,
+  8, 56, 4, 52, 11, 59, 7, 55,
+  40, 24, 36, 20, 43, 27, 39, 23,
+  2, 50, 14, 62, 1, 49, 13, 61,
+  34, 18, 46, 30, 33, 17, 45, 29,
+  10, 58, 6, 54, 9, 57, 5, 53,
+  42, 26, 38, 22, 41, 25, 37, 21,
+].map((v) => (v + 0.5) / 64);
+
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+/**
+ * Matching 8x8 Bayer-dithered cobalt field behind the AuthShowcase pipeline.
+ * Uses the same crisp editorial halftone language as the landing hero.
+ */
+function AuthDitherBackdrop({
+  paused,
+  reducedMotion,
+}: {
+  paused: boolean;
+  reducedMotion: boolean;
+}) {
+  const theme = useThemeMode();
+  const isDark = theme === "dark";
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const host = canvas.parentElement;
+    if (!host) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const cell = 3;
+    let gw = 0;
+    let gh = 0;
+    let img: ImageData | null = null;
+
+    const palette: [number, number, number][] = isDark
+      ? [
+          [24, 25, 31], // matte obsidian panel ground
+          [22, 28, 46], // subtle midnight slate
+          [26, 46, 98], // deep sapphire
+          [32, 72, 172], // calm royal blue
+          [54, 112, 238], // electric cobalt highlight
+        ]
+      : [
+          [14, 48, 176], // deep sapphire base
+          [24, 72, 224], // rich Outbox royal blue
+          [42, 102, 252], // vibrant cobalt
+          [82, 144, 255], // bright azure
+          [156, 200, 255], // luminous sky crest
+        ];
+
+    const resize = () => {
+      const w = host.clientWidth;
+      const h = host.clientHeight;
+      if (!w || !h) return;
+      gw = Math.max(1, Math.ceil(w / cell));
+      gh = Math.max(1, Math.ceil(h / cell));
+      canvas.width = gw;
+      canvas.height = gh;
+      img = ctx.createImageData(gw, gh);
+    };
+
+    const render = (t: number) => {
+      if (!img || !gw || !gh) return;
+      const data = img.data;
+      const last = palette.length - 1;
+      const invW = 1 / gw;
+      const invH = 1 / gh;
+
+      for (let y = 0; y < gh; y++) {
+        const ny = y * invH;
+        const by = (y & 7) << 3;
+        for (let x = 0; x < gw; x++) {
+          const nx = x * invW;
+          const cx = nx - 0.5;
+
+          // Diagonal sweeping optical wave framing the 3-stage pipeline
+          const ridge =
+            0.34 -
+            0.18 * (cx * cx * 2.4) +
+            0.06 * Math.sin(nx * 5.0 + t * 0.45) +
+            0.035 * Math.cos(nx * 8.6 - t * 0.3 + ny * 2.0);
+
+          const fold =
+            0.5 +
+            0.5 *
+              Math.sin(
+                nx * 6.2 - ny * 4.4 + t * 0.35 + Math.cos(nx * 3.1 + t * 0.2)
+              );
+
+          let v: number;
+          if (isDark) {
+            // Focused blue aura behind the pipeline cards, calm matte edges & bottom
+            const dx = cx * 1.6;
+            const dy = (ny - 0.34) * 2.25;
+            const aura = Math.exp(-(dx * dx + dy * dy));
+            const crest = Math.exp(-((ny - ridge) * (ny - ridge)) / 0.032);
+            const bottomFade = clamp01((0.92 - ny) / 0.32);
+            v = clamp01((aura * (0.62 + 0.3 * fold) + crest * 0.28) * bottomFade);
+          } else {
+            // Crisp sky highlight arching behind the pipeline down to deep sapphire below
+            const dx = cx * 1.45;
+            const dy = (ny - 0.24) * 1.9;
+            const topLight = Math.exp(-(dx * dx + dy * dy));
+            const waveBand =
+              Math.exp(-((ny - ridge - 0.06) * (ny - ridge - 0.06)) / 0.055) *
+              (0.6 + 0.4 * fold);
+            // Darken lower third calmly so white headline, stats, and stack stay ultra-legible
+            const bottomCalm = 1 - 0.56 * clamp01((ny - 0.54) / 0.34);
+            v = clamp01(
+              (topLight * 0.58 + waveBand * 0.48 + (1 - ny) * 0.32) * bottomCalm
+            );
+          }
+
+          const scaled = v * last;
+          const idx = Math.floor(scaled);
+          const frac = scaled - idx;
+          const threshold = BAYER_8[by + (x & 7)]!;
+          const stop = Math.min(last, idx + (frac > threshold ? 1 : 0));
+          const c = palette[stop]!;
+
+          const p = (y * gw + x) << 2;
+          data[p] = c[0];
+          data[p + 1] = c[1];
+          data[p + 2] = c[2];
+          data[p + 3] = 255;
+        }
+      }
+
+      ctx.putImageData(img, 0, 0);
+    };
+
+    resize();
+    render(0);
+
+    let raf = 0;
+    let onScreen = true;
+    let lastDraw = 0;
+    const minFrameMs = 1000 / 12;
+    const startMs = performance.now();
+
+    const tick = (now: number) => {
+      if (reducedMotion || paused || !onScreen || document.hidden) {
+        raf = 0;
+        return;
+      }
+      if (now - lastDraw >= minFrameMs) {
+        lastDraw = now;
+        render((now - startMs) / 1000);
+      }
+      raf = window.requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      if (reducedMotion || paused) {
+        return;
+      }
+      if (!raf && onScreen && !document.hidden) {
+        raf = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const stopLoop = () => {
+      if (raf) {
+        window.cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+
+    startLoop();
+
+    const ro = new ResizeObserver(() => {
+      resize();
+      render(reducedMotion || paused ? 0 : (performance.now() - startMs) / 1000);
+    });
+    ro.observe(host);
+
+    const io = new IntersectionObserver(([entry]) => {
+      onScreen = entry ? entry.isIntersecting : true;
+      if (onScreen) startLoop();
+      else stopLoop();
+    });
+    io.observe(host);
+
+    const onVisibility = () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      stopLoop();
+      ro.disconnect();
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [isDark, paused, reducedMotion]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="auth-reel__dither"
+    />
+  );
+}
 
 type Beat = 0 | 1 | 2;
 
@@ -72,9 +286,8 @@ export function AuthShowcase() {
       aria-label="Outbox pipeline animation"
       className="auth-reel px-6 py-5 xl:px-10 xl:py-8"
     >
-      {/* Volumetric ambient studio lighting */}
-      <div className="auth-reel__orb auth-reel__orb--1" aria-hidden="true" />
-      <div className="auth-reel__orb auth-reel__orb--2" aria-hidden="true" />
+      {/* Matching 8x8 Bayer-dithered cobalt backdrop */}
+      <AuthDitherBackdrop paused={paused} reducedMotion={reducedMotion} />
       <div className="auth-reel__vignette" aria-hidden="true" />
 
       {/* Quiet playback toggle */}

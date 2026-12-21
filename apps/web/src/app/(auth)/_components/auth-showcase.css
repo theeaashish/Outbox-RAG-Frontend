@@ -58,6 +58,22 @@
     inset 0 0 0 1px rgb(255 255 255 / 0.055);
 }
 
+/* Matching 8x8 Bayer-dithered cobalt field */
+.auth-reel__dither {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  opacity: 0.78;
+}
+
+.dark .auth-reel__dither {
+  opacity: 0.86;
+}
+
 /* Slow volumetric ambient light orbs */
 .auth-reel__orb {
   pointer-events: none;
@@ -693,9 +709,11 @@
   gap: 5px;
   padding: 7px 10px 8px;
   border-radius: 10px;
-  background: rgb(255 255 255 / 0.08);
-  border: 1px solid rgb(255 255 255 / 0.12);
-  color: rgb(255 255 255 / 0.68);
+  background: rgb(9 28 112 / 0.36);
+  border: 1px solid rgb(255 255 255 / 0.2);
+  color: rgb(255 255 255 / 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   text-align: left;
   cursor: pointer;
   overflow: hidden;
@@ -706,13 +724,13 @@
 }
 
 .reel-chapter:hover {
-  background: rgb(255 255 255 / 0.14);
+  background: rgb(9 28 112 / 0.5);
   color: #ffffff;
 }
 
 .reel-chapter[data-active="true"] {
-  background: rgb(255 255 255 / 0.16);
-  border-color: rgb(255 255 255 / 0.32);
+  background: rgb(9 28 112 / 0.56);
+  border-color: rgb(255 255 255 / 0.42);
   color: #ffffff;
 }
 
