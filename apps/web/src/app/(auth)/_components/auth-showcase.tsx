@@ -204,10 +204,7 @@ export function AuthShowcase() {
           </div>
 
           {/* Node 2: Center Outbox 768d Vector Core */}
-          <div
-            className="reel-core-wrap"
-            data-focus={activeBeat === 1}
-          >
+          <div className="reel-core-wrap" data-focus={activeBeat === 1}>
             <div className="reel-orbit">
               <div className="reel-orbit__ring reel-orbit__ring--outer">
                 <span className="reel-orbit__dot" />
@@ -327,7 +324,10 @@ export function AuthShowcase() {
 
         <div className="mt-5 grid w-full grid-cols-3 gap-4 border-t border-white/18 pt-4 xl:mt-6 xl:pt-5 dark:border-white/8">
           {REAL_STATS.map((stat) => (
-            <div key={stat.label} className="flex flex-col items-center gap-0.5">
+            <div
+              key={stat.label}
+              className="flex flex-col items-center gap-0.5"
+            >
               <span className="font-sans text-[17px] font-semibold tracking-[-0.02em] text-white tabular-nums xl:text-[18px] dark:text-zinc-100">
                 {stat.value}
               </span>
