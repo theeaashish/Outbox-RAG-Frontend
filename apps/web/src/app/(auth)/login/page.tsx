@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { LoginView } from "./login-view";
 
 export const metadata: Metadata = {
-  title: "Sign In | Basic RAG",
+  title: "Sign in | Outbox",
   description:
-    "Sign in to your Basic RAG account to access your knowledge base and assistants.",
+    "Sign in to Outbox to access your projects, indexed PDFs, and verified citations.",
 };
 
 export default function LoginPage() {

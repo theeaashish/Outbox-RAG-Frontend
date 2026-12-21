@@ -1,0 +1,802 @@
+/* ---------------------------------------------------------------------------
+ * Auth Showcase — Cinema-grade motion graphic panel
+ * Pure GPU-composited CSS/SVG choreography on the Outbox royal-blue stage.
+ * --------------------------------------------------------------------------- */
+
+.auth-reel {
+  --reel-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --reel-travel: cubic-bezier(0.45, 0, 0.1, 1);
+  --reel-beat-ms: 4000ms;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  color: #ffffff;
+  background:
+    radial-gradient(
+      95% 65% at 82% 6%,
+      rgb(148 181 255 / 0.56) 0%,
+      rgb(148 181 255 / 0) 60%
+    ),
+    radial-gradient(
+      75% 58% at 10% 24%,
+      rgb(104 143 255 / 0.45) 0%,
+      rgb(104 143 255 / 0) 62%
+    ),
+    radial-gradient(
+      90% 60% at 50% 102%,
+      rgb(12 46 184 / 0.78) 0%,
+      rgb(12 46 184 / 0) 70%
+    ),
+    linear-gradient(158deg, #5d86ff 0%, #3160f9 42%, #1948e0 76%, #1138bf 100%);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.32),
+    inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+
+.dark .auth-reel {
+  background:
+    radial-gradient(
+      64% 46% at 50% 34%,
+      rgb(59 108 246 / 0.22) 0%,
+      rgb(43 80 200 / 0.08) 45%,
+      rgb(25 26 31 / 0) 76%
+    ),
+    radial-gradient(
+      46% 32% at 50% 36%,
+      rgb(120 158 255 / 0.12) 0%,
+      transparent 70%
+    ),
+    linear-gradient(180deg, #1b1c21 0%, #17181d 60%, #15161b 100%);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.07),
+    inset 0 0 0 1px rgb(255 255 255 / 0.055);
+}
+
+/* Slow volumetric ambient light orbs */
+.auth-reel__orb {
+  pointer-events: none;
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform;
+}
+
+.auth-reel__orb--1 {
+  top: -12%;
+  right: -8%;
+  width: 62%;
+  aspect-ratio: 1;
+  background: radial-gradient(
+    circle,
+    rgb(255 255 255 / 0.22) 0%,
+    rgb(255 255 255 / 0) 68%
+  );
+  animation: reel-drift-a 16s ease-in-out infinite alternate;
+}
+
+.auth-reel__orb--2 {
+  top: 22%;
+  left: -18%;
+  width: 56%;
+  aspect-ratio: 1;
+  background: radial-gradient(
+    circle,
+    rgb(112 198 255 / 0.24) 0%,
+    rgb(112 198 255 / 0) 68%
+  );
+  animation: reel-drift-b 20s ease-in-out infinite alternate;
+}
+
+.dark .auth-reel__orb--1 {
+  top: 4%;
+  right: 10%;
+  width: 48%;
+  background: radial-gradient(
+    circle,
+    rgb(99 138 255 / 0.16) 0%,
+    rgb(99 138 255 / 0) 68%
+  );
+}
+
+.dark .auth-reel__orb--2 {
+  top: 16%;
+  left: 6%;
+  width: 42%;
+  background: radial-gradient(
+    circle,
+    rgb(147 182 255 / 0.1) 0%,
+    rgb(147 182 255 / 0) 68%
+  );
+}
+
+@keyframes reel-drift-a {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-24px, 32px, 0) scale(1.08);
+  }
+}
+
+@keyframes reel-drift-b {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(28px, -22px, 0) scale(1.06);
+  }
+}
+
+/* Subtle diagonal specular sheen */
+.auth-reel__vignette {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.06) 0%,
+    transparent 38%,
+    rgb(6 22 86 / 0.22) 100%
+  );
+}
+
+.dark .auth-reel__vignette {
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.02) 0%,
+    transparent 42%,
+    rgb(0 0 0 / 0.18) 100%
+  );
+}
+
+/* Cinema viewport holding the 3-stage physical pipeline */
+.reel-stage {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  aspect-ratio: 560 / 336;
+  margin-inline: auto;
+}
+
+/* Curved SVG beam layer between nodes (behind cards so ends tuck cleanly) */
+.reel-beams {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.reel-track {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.22);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 5;
+}
+
+.reel-pulse {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 72 260;
+  stroke-dashoffset: 332;
+  opacity: 0;
+  transition: opacity 320ms var(--reel-ease);
+}
+
+.reel-pulse--active {
+  opacity: 1;
+  animation: reel-beam-flow 1.45s cubic-bezier(0.35, 0, 0.25, 1) infinite;
+}
+
+.reel-pulse--settled {
+  opacity: 0.72;
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+}
+
+@keyframes reel-beam-flow {
+  from {
+    stroke-dashoffset: 280;
+  }
+  to {
+    stroke-dashoffset: -52;
+  }
+}
+
+/* Shared physical depth surface */
+.reel-card {
+  position: absolute;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8faff 100%);
+  color: #18181b;
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.95),
+    0 0 0 1px rgb(255 255 255 / 0.52),
+    0 24px 52px -14px rgb(6 22 92 / 0.44),
+    0 8px 18px -6px rgb(6 22 92 / 0.22);
+  transition:
+    transform 680ms var(--reel-ease),
+    opacity 500ms var(--reel-ease),
+    box-shadow 500ms var(--reel-ease);
+  will-change: transform, opacity;
+}
+
+.dark .reel-track {
+  stroke: rgb(255 255 255 / 0.14);
+}
+
+.dark .reel-card {
+  background: linear-gradient(180deg, #21232b 0%, #1a1b22 100%);
+  color: #f4f4f5;
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.09),
+    0 0 0 1px rgb(255 255 255 / 0.08),
+    0 24px 48px -14px rgb(0 0 0 / 0.65),
+    0 8px 18px -6px rgb(0 0 0 / 0.36);
+}
+
+.dark .reel-pdf[data-focus="true"] {
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.14),
+    0 0 0 1px rgb(96 165 250 / 0.34),
+    0 0 32px -10px rgb(59 130 246 / 0.42),
+    0 28px 56px -14px rgb(0 0 0 / 0.72);
+}
+
+.dark .reel-answer[data-focus="true"] {
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.14),
+    0 0 0 1px rgb(52 211 153 / 0.32),
+    0 0 34px -10px rgb(52 211 153 / 0.34),
+    0 28px 56px -14px rgb(0 0 0 / 0.72);
+}
+
+/* Node 1: Left tactile PDF sheet */
+.reel-pdf {
+  z-index: 1;
+  top: 20%;
+  left: 2.2%;
+  width: 28.5%;
+  padding: 13px 13px 15px;
+  overflow: hidden;
+  transform: perspective(900px) rotateY(10deg) rotateZ(-3deg) scale(0.95);
+  opacity: 0.84;
+  transform-origin: center right;
+}
+
+.reel-pdf[data-focus="true"] {
+  transform: perspective(900px) rotateY(4deg) rotateZ(-1.2deg) translateY(-6px)
+    scale(1.04);
+  opacity: 1;
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 1),
+    0 0 0 1px rgb(255 255 255 / 0.82),
+    0 0 36px -6px rgb(156 202 255 / 0.65),
+    0 32px 64px -14px rgb(6 22 92 / 0.52);
+}
+
+/* Folded PDF corner */
+.reel-pdf__corner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 22px;
+  height: 22px;
+  overflow: hidden;
+  border-top-right-radius: 16px;
+}
+
+.reel-pdf__corner::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  border-style: solid;
+  border-width: 0 22px 22px 0;
+  border-color: transparent rgb(38 84 228 / 0.16) transparent transparent;
+}
+
+.dark .reel-pdf__corner::before {
+  border-color: transparent rgb(255 255 255 / 0.14) transparent transparent;
+}
+
+/* Horizontal scanning laser beam inside the PDF */
+.reel-scan-beam {
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 8px;
+  top: 12%;
+  height: 24px;
+  border-radius: 4px;
+  background: linear-gradient(
+    180deg,
+    rgb(37 99 235 / 0) 0%,
+    rgb(37 99 235 / 0.16) 72%,
+    rgb(37 99 235 / 0.55) 100%
+  );
+  border-bottom: 1.5px solid #2563eb;
+  opacity: 0;
+  transform: translateY(0);
+}
+
+.reel-pdf[data-focus="true"] .reel-scan-beam {
+  opacity: 1;
+  animation: reel-scan-sweep 2.1s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+@keyframes reel-scan-sweep {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(112px);
+    opacity: 0;
+  }
+}
+
+/* Highlighted chunk band inside PDF */
+.reel-chunk-line {
+  height: 7px;
+  border-radius: 999px;
+  background: #e4e4e7;
+  transition:
+    background-color 340ms var(--reel-ease),
+    box-shadow 340ms var(--reel-ease),
+    transform 340ms var(--reel-ease);
+}
+
+.dark .reel-chunk-line {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.reel-chunk-band {
+  border-radius: 7px;
+  padding: 5px 6px;
+  border: 1px solid transparent;
+  transition:
+    background-color 340ms var(--reel-ease),
+    border-color 340ms var(--reel-ease);
+}
+
+.reel-chunk-band[data-hot="true"] {
+  background: rgb(21 93 252 / 0.1);
+  border-color: rgb(21 93 252 / 0.28);
+}
+
+.dark .reel-chunk-band[data-hot="true"] {
+  background: rgb(59 130 246 / 0.18);
+  border-color: rgb(96 165 250 / 0.36);
+}
+
+.reel-chunk-band[data-hot="true"] .reel-chunk-line {
+  background: #2563eb;
+}
+
+.dark .reel-chunk-band[data-hot="true"] .reel-chunk-line {
+  background: #60a5fa;
+}
+
+/* Node 2: Center glowing Outbox Vector Core */
+.reel-core-wrap {
+  z-index: 2;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 31%;
+  transform: translate(-50%, -50%) scale(0.96);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  transition:
+    transform 680ms var(--reel-ease),
+    opacity 500ms var(--reel-ease);
+}
+
+.reel-core-wrap[data-focus="true"] {
+  transform: translate(-50%, -52%) scale(1.06);
+}
+
+/* Concentric orbital glass rings behind the icon */
+.reel-orbit {
+  pointer-events: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 118px;
+  height: 118px;
+}
+
+.reel-orbit__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 1px solid rgb(255 255 255 / 0.24);
+}
+
+.reel-orbit__ring--outer {
+  inset: -12px;
+  border-style: dashed;
+  border-color: rgb(255 255 255 / 0.22);
+  animation: reel-spin 24s linear infinite;
+}
+
+.reel-orbit__ring--inner {
+  inset: 8px;
+  background: radial-gradient(
+    circle,
+    rgb(255 255 255 / 0.22) 0%,
+    rgb(255 255 255 / 0.04) 68%,
+    transparent 100%
+  );
+  border-color: rgb(255 255 255 / 0.34);
+  transition: transform 600ms var(--reel-ease);
+}
+
+.reel-core-wrap[data-focus="true"] .reel-orbit__ring--inner {
+  animation: reel-ring-pulse 1.9s ease-in-out infinite;
+}
+
+.reel-core-orb {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 66px;
+  height: 66px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #ffffff 0%, #eef4ff 100%);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 1),
+    0 0 0 1px rgb(255 255 255 / 0.72),
+    0 20px 44px -10px rgb(6 22 92 / 0.5),
+    0 0 40px -6px rgb(166 208 255 / 0.55);
+  transition: box-shadow 450ms var(--reel-ease);
+}
+
+.dark .reel-core-orb {
+  background: linear-gradient(180deg, #252834 0%, #1a1c24 100%);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.14),
+    0 0 0 1px rgb(255 255 255 / 0.1),
+    0 20px 44px -10px rgb(0 0 0 / 0.7),
+    0 0 34px -8px rgb(59 130 246 / 0.36);
+}
+
+.dark .reel-orbit__ring {
+  border-color: rgb(255 255 255 / 0.12);
+}
+
+.dark .reel-orbit__ring--outer {
+  border-color: rgb(255 255 255 / 0.11);
+}
+
+.dark .reel-orbit__ring--inner {
+  background: radial-gradient(
+    circle,
+    rgb(96 140 255 / 0.14) 0%,
+    rgb(96 140 255 / 0.02) 68%,
+    transparent 100%
+  );
+  border-color: rgb(255 255 255 / 0.16);
+}
+
+.dark .reel-eq {
+  background: rgb(255 255 255 / 0.055);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
+}
+
+.dark .reel-core-pill {
+  background: rgb(255 255 255 / 0.045);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
+  color: rgb(244 244 245 / 0.88);
+}
+
+.dark .reel-chapter {
+  background: rgb(255 255 255 / 0.03);
+  border-color: rgb(255 255 255 / 0.07);
+  color: rgb(161 161 170);
+}
+
+.dark .reel-chapter:hover {
+  background: rgb(255 255 255 / 0.065);
+  color: #f4f4f5;
+}
+
+.dark .reel-chapter[data-active="true"] {
+  background: rgb(255 255 255 / 0.075);
+  border-color: rgb(255 255 255 / 0.16);
+  color: #f4f4f5;
+}
+
+.dark .reel-chapter__bar {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.reel-orbit__dot {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #ffffff;
+  transform: translateX(-50%);
+  box-shadow: 0 0 12px 2px rgb(255 255 255 / 0.85);
+}
+
+@keyframes reel-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes reel-ring-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 0.55;
+  }
+}
+
+/* 768d vector dimension equalizer under the Outbox core */
+.reel-eq {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.14);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.reel-eq__bar {
+  width: 2.5px;
+  border-radius: 999px;
+  background: #ffffff;
+  opacity: 0.85;
+  animation: reel-eq-wave 1.3s ease-in-out infinite;
+}
+
+.reel-core-wrap[data-focus="false"] .reel-eq__bar {
+  animation-duration: 2.4s;
+  opacity: 0.55;
+}
+
+@keyframes reel-eq-wave {
+  0%,
+  100% {
+    transform: scaleY(0.38);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+/* Floating glass status pill under the core */
+.reel-core-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: rgb(9 24 84 / 0.36);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.94);
+  white-space: nowrap;
+}
+
+/* Node 3: Right Verified Answer & Citation Card */
+.reel-answer {
+  z-index: 1;
+  top: 21%;
+  right: 1.5%;
+  width: 31%;
+  padding: 13px 13px 14px;
+  transform: perspective(900px) rotateY(-10deg) rotateZ(2.5deg) scale(0.95);
+  opacity: 0.82;
+  transform-origin: center left;
+  overflow: hidden;
+}
+
+.reel-answer[data-focus="true"] {
+  transform: perspective(900px) rotateY(-3deg) rotateZ(0.8deg) translateY(-6px)
+    scale(1.05);
+  opacity: 1;
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 1),
+    0 0 0 1px rgb(255 255 255 / 0.88),
+    0 0 40px -6px rgb(110 231 183 / 0.52),
+    0 32px 64px -14px rgb(6 22 92 / 0.54);
+}
+
+/* Shimmer sweep across the verified answer card when Beat 3 lands */
+.reel-answer__sheen {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgb(255 255 255 / 0.55) 48%,
+    transparent 74%
+  );
+  transform: translateX(-140%);
+  opacity: 0;
+}
+
+.dark .reel-answer__sheen {
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgb(255 255 255 / 0.14) 48%,
+    transparent 74%
+  );
+}
+
+.reel-answer[data-focus="true"] .reel-answer__sheen {
+  opacity: 1;
+  animation: reel-sheen 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+
+@keyframes reel-sheen {
+  0% {
+    transform: translateX(-140%);
+  }
+  100% {
+    transform: translateX(140%);
+  }
+}
+
+/* Interactive chapter progress pills below the reel */
+.reel-chapters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 500px;
+  margin-inline: auto;
+}
+
+.reel-chapter {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 7px 10px 8px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  color: rgb(255 255 255 / 0.68);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    background-color 220ms var(--reel-ease),
+    border-color 220ms var(--reel-ease),
+    color 220ms var(--reel-ease);
+}
+
+.reel-chapter:hover {
+  background: rgb(255 255 255 / 0.14);
+  color: #ffffff;
+}
+
+.reel-chapter[data-active="true"] {
+  background: rgb(255 255 255 / 0.16);
+  border-color: rgb(255 255 255 / 0.32);
+  color: #ffffff;
+}
+
+.reel-chapter__bar {
+  position: relative;
+  width: 100%;
+  height: 2px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.2);
+  overflow: hidden;
+}
+
+.reel-chapter__fill {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.reel-chapter[data-done="true"] .reel-chapter__fill {
+  transform: scaleX(1);
+  opacity: 0.72;
+}
+
+.reel-chapter[data-active="true"] .reel-chapter__fill {
+  animation: reel-progress var(--reel-beat-ms) linear forwards;
+}
+
+.reel-chapter[data-active="true"][data-paused="true"] .reel-chapter__fill {
+  animation-play-state: paused;
+}
+
+@keyframes reel-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Smooth fade-swap for dynamic micro-labels */
+.reel-label-swap {
+  animation: reel-fade-up 300ms var(--reel-ease) both;
+}
+
+@keyframes reel-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-reel__orb,
+  .reel-pulse,
+  .reel-scan-beam,
+  .reel-orbit__ring--outer,
+  .reel-orbit__ring--inner,
+  .reel-eq__bar,
+  .reel-answer__sheen,
+  .reel-chapter__fill,
+  .reel-label-swap {
+    animation: none !important;
+  }
+
+  .reel-card,
+  .reel-core-wrap,
+  .reel-chunk-band,
+  .reel-chunk-line,
+  .reel-chapter {
+    transition: none !important;
+  }
+
+  .reel-pulse--settled {
+    opacity: 0.65;
+  }
+
+  .reel-chapter[data-active="true"] .reel-chapter__fill {
+    transform: scaleX(1);
+  }
+}

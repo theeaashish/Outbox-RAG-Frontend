@@ -213,12 +213,12 @@ export function AuthCard({
       ) : null}
 
       <div
-        className={cx("flex flex-col gap-1", centerContent && "text-center")}
+        className={cx("flex flex-col gap-1.5", centerContent && "text-center")}
       >
-        <h1 className="text-title-1-semibold tracking-tight text-text-primary">
+        <h1 className="text-balance text-title-1-semibold tracking-[-0.025em] text-text-primary">
           {title ?? copy.title}
         </h1>
-        <p className="text-body-regular text-text-secondary">
+        <p className="text-pretty text-body-regular leading-relaxed text-text-secondary">
           {description ??
             (verify && email ? (
               <>
@@ -235,7 +235,7 @@ export function AuthCard({
       </div>
 
       {hasSocial ? (
-        <div className="mt-6">
+        <div className="mt-7">
           {social}
           <div className="my-5">
             <Divider contentClassName="text-caption-1-regular text-text-tertiary">
@@ -247,7 +247,7 @@ export function AuthCard({
 
       <form
         onSubmit={submit}
-        className={cx(hasSocial ? "mt-0" : "mt-6", "flex flex-col gap-3.5")}
+        className={cx(hasSocial ? "mt-0" : "mt-7", "flex flex-col gap-4")}
         aria-busy={isSubmitting}
       >
         {verify ? (

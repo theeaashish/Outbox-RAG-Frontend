@@ -47,7 +47,7 @@ export function RegisterView() {
     <AuthCard
       mode="signup"
       title="Create your account"
-      description="Start searching, organizing, and indexing your documents with Outbox."
+      description="Upload PDFs, ask questions, and verify every citation."
       switchHref="/login"
       providers={["google", "github"]}
       isSubmitting={registerMutation.isPending}

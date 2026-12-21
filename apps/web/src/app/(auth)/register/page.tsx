@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { RegisterView } from "./register-view";
 
 export const metadata: Metadata = {
-  title: "Create an account | Basic RAG",
+  title: "Create account | Outbox",
   description:
-    "Create your Basic RAG account to begin organizing your knowledge base.",
+    "Create your Outbox account to upload PDFs into isolated projects and verify every answer.",
 };
 
 export default function RegisterPage() {
