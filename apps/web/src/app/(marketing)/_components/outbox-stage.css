@@ -1,8 +1,60 @@
 .ob-stage {
   position: relative;
   width: 100%;
+  container-type: inline-size;
   max-width: 1060px;
   margin-inline: auto;
+}
+
+/* Match Stage's measured layout in the prerendered HTML. Otherwise the
+   1060px desktop sidebar pushes the answer off phone screens until hydration. */
+.ob-stage .ss-fit {
+  height: auto !important;
+  aspect-ratio: 1060 / 600;
+}
+
+.ob-compact-placeholder {
+  display: none;
+}
+
+@container (width < 640px) {
+  .ob-compact-placeholder {
+    display: inline;
+  }
+
+  .ob-stage .ss-fit {
+    aspect-ratio: 358 / 504;
+    max-height: 504px;
+  }
+
+  .ob-stage .ss-stage[data-layout="wide"] {
+    width: min(358px, 100%) !important;
+    height: 100% !important;
+    margin-inline: auto;
+    right: 0;
+  }
+
+  .ob-stage .ob-shell > aside,
+  .ob-stage .ob-project-path,
+  .ob-stage .ob-wide-placeholder {
+    display: none;
+  }
+}
+
+@supports (transform: scale(calc(1px / 1px))) {
+  @container (width < 358px) {
+    .ob-stage .ss-stage[data-layout="wide"] {
+      width: 358px !important;
+      height: 504px !important;
+      transform: scale(calc(100cqw / 358px)) !important;
+    }
+  }
+
+  @container (640px <= width < 1060px) {
+    .ob-stage .ss-stage[data-placing] {
+      transform: scale(calc(100cqw / 1060px)) !important;
+    }
+  }
 }
 
 .ob-stage .ss-stage {

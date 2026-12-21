@@ -17,14 +17,13 @@ import {
   Check,
   Connector,
   Count,
-  Stage,
   useReducedMotion,
   States,
   type Act,
   type Layout,
   type Rect,
 } from "@/components/stageshow-kit";
-import { usePictureWidth } from "./use-picture-width";
+import { PictureStage, usePictureWidth } from "./picture-stage";
 import "./features-bento.css";
 
 const STEP = 115;
@@ -286,7 +285,7 @@ function IngestionPanel({ on, layout }: { on: boolean; layout: Layout }) {
 }
 
 function IngestionTile({ theme }: { theme: "light" | "dark" }) {
-  const [picture, width] = usePictureWidth(340);
+  const [picture, width] = usePictureWidth();
   const layout: Layout = width < 520 ? "compact" : "wide";
 
   return (
@@ -296,7 +295,7 @@ function IngestionTile({ theme }: { theme: "light" | "dark" }) {
       body="Every PDF commits atomically to PostgreSQL and an outbox queue before background workers index a single chunk."
       picture={
         <div ref={picture} className="fb-picture fb-picture--edge">
-          <Stage<Beat>
+          <PictureStage<Beat>
             className="ob-tailwind fb-stage"
             width={width}
             height={layout === "compact" ? 236 : 244}
@@ -307,7 +306,7 @@ function IngestionTile({ theme }: { theme: "light" | "dark" }) {
             script={ingestionBeat}
           >
             {(s) => <IngestionPanel on={s.on} layout={layout} />}
-          </Stage>
+          </PictureStage>
         </div>
       }
     />
@@ -317,7 +316,7 @@ function IngestionTile({ theme }: { theme: "light" | "dark" }) {
 function CommitStatTile() {
   const reduced = useReducedMotion();
   const [statRef, seen] = useInViewOnce<HTMLDivElement>(LEAD + STEP);
-  const [picture, width] = usePictureWidth(340);
+  const [picture, width] = usePictureWidth();
 
   return (
     <Tile area="stat" dark>
@@ -337,7 +336,7 @@ function CommitStatTile() {
         </div>
 
         <div ref={picture} className="fb-picture fb-picture--edge">
-          <Stage<Beat>
+          <PictureStage<Beat>
             className="ob-tailwind fb-stage"
             width={width}
             height={140}
@@ -414,7 +413,7 @@ function CommitStatTile() {
                 </div>
               </div>
             )}
-          </Stage>
+          </PictureStage>
         </div>
       </div>
     </Tile>
@@ -422,7 +421,7 @@ function CommitStatTile() {
 }
 
 function RetryTile({ theme }: { theme: "light" | "dark" }) {
-  const [picture, width] = usePictureWidth(340);
+  const [picture, width] = usePictureWidth();
 
   return (
     <Tile
@@ -431,7 +430,7 @@ function RetryTile({ theme }: { theme: "light" | "dark" }) {
       body="UUID v4 fencing tokens and dead-letter quarantine let you retry safely without duplicate vectors."
       picture={
         <div ref={picture} className="fb-picture fb-picture--edge">
-          <Stage<Beat>
+          <PictureStage<Beat>
             className="ob-tailwind fb-stage"
             width={width}
             height={176}
@@ -525,7 +524,7 @@ function RetryTile({ theme }: { theme: "light" | "dark" }) {
                 </div>
               </div>
             )}
-          </Stage>
+          </PictureStage>
         </div>
       }
     />
@@ -533,7 +532,7 @@ function RetryTile({ theme }: { theme: "light" | "dark" }) {
 }
 
 function ProjectsStackTile({ theme }: { theme: "light" | "dark" }) {
-  const [picture, width] = usePictureWidth(340);
+  const [picture, width] = usePictureWidth();
 
   return (
     <Tile
@@ -542,7 +541,7 @@ function ProjectsStackTile({ theme }: { theme: "light" | "dark" }) {
       body="Isolated folders keep each team’s documents and search boundaries separate."
       picture={
         <div ref={picture} className="fb-picture fb-picture--edge">
-          <Stage<Beat>
+          <PictureStage<Beat>
             className="ob-tailwind fb-stage"
             width={width}
             height={176}
@@ -618,7 +617,7 @@ function ProjectsStackTile({ theme }: { theme: "light" | "dark" }) {
                 </div>
               </div>
             )}
-          </Stage>
+          </PictureStage>
         </div>
       }
     />
@@ -632,7 +631,7 @@ const CHUNK_SIGNALS = [
 ] as const;
 
 function PipelineDiagramTile({ theme }: { theme: "light" | "dark" }) {
-  const [picture, width] = usePictureWidth(340);
+  const [picture, width] = usePictureWidth();
 
   return (
     <Tile
@@ -641,7 +640,7 @@ function PipelineDiagramTile({ theme }: { theme: "light" | "dark" }) {
       body="Paragraph boundaries and page ranges stay attached inside the 768d HNSW index."
       picture={
         <div ref={picture} className="fb-picture fb-picture--edge">
-          <Stage<Beat>
+          <PictureStage<Beat>
             className="ob-tailwind fb-stage"
             width={width}
             height={176}
@@ -712,7 +711,7 @@ function PipelineDiagramTile({ theme }: { theme: "light" | "dark" }) {
                 </div>
               );
             }}
-          </Stage>
+          </PictureStage>
         </div>
       }
     />

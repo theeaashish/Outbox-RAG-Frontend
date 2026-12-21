@@ -59,6 +59,17 @@ export * from "./components/application/dashboard/dashboard-team-menu";
 export * from "./components/application/dashboard/dashboard-user-menu";
 export * from "./components/application/settings/settings-modal";
 export * from "./components/application/theme/theme-toggle";
+export {
+  applyTheme,
+  applyThemeWithTransition,
+  BOARDUI_THEME_STORAGE_KEY,
+  THEME_CHANGE_EVENT,
+  THEME_STORAGE_KEY,
+  ThemeIconButton,
+  useThemeMode,
+  type ThemeIconButtonProps,
+  type ThemeMode,
+} from "./components/application/theme/theme-mode";
 
 // Application - Auth
 export * from "./components/application/auth/auth-card";

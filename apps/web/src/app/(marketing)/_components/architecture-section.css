@@ -4,6 +4,7 @@
 }
 
 .arch-diagram-bg {
+  container-type: inline-size;
   background-image: radial-gradient(
     circle,
     rgb(0 0 0 / 0.085) 1px,
@@ -64,5 +65,18 @@
   .arch-card-enter {
     transition: none;
     animation: none;
+  }
+}
+
+/* Match the responsive diagram height while the scene is offscreen. */
+.arch-diagram-bg:empty::before {
+  content: "";
+  display: block;
+  height: 336px;
+}
+
+@container (width < 440px) {
+  .arch-diagram-bg:empty::before {
+    height: 296px;
   }
 }

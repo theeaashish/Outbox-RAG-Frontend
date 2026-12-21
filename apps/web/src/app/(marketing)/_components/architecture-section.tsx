@@ -21,13 +21,12 @@ import { MatchScoreBadge } from "@/app/(dashboard)/_components/sources-drawer";
 import {
   Check,
   Connector,
-  Stage,
   useReducedMotion,
   States,
   type Act,
   type Rect,
 } from "@/components/stageshow-kit";
-import { usePictureWidth } from "./use-picture-width";
+import { PictureStage, usePictureWidth } from "./picture-stage";
 import "./architecture-section.css";
 
 interface StageInfo {
@@ -510,7 +509,7 @@ export function ArchitectureSection() {
   const [userInteracted, setUserInteracted] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
   const [inView, setInView] = useState(false);
-  const [stageHostRef, stageWidth] = usePictureWidth(540);
+  const [stageHostRef, stageWidth] = usePictureWidth();
 
   // Sliding segmented thumb measurements (desktop inline-flex bar)
   const tabListRef = useRef<HTMLDivElement>(null);
@@ -702,7 +701,7 @@ export function ArchitectureSection() {
               ref={stageHostRef}
               className="arch-diagram-bg relative min-w-0 border-t border-black/5 lg:border-t-0 lg:border-l dark:border-white/[0.07]"
             >
-              <Stage<DiagramBeat>
+              <PictureStage<DiagramBeat>
                 key={activeIndex}
                 className="ob-tailwind arch-stage"
                 width={stageWidth}
@@ -721,7 +720,7 @@ export function ArchitectureSection() {
                     rect={rect}
                   />
                 )}
-              </Stage>
+              </PictureStage>
             </div>
           </div>
         </div>

@@ -18,9 +18,15 @@ import {
   RiThumbDownLine,
   RiThumbUpLine,
 } from "@remixicon/react";
-import { BoardAvatar, LogoIcon, cx, useThemeMode } from "@repo/ui";
-import { AiChatComposer } from "@/components/ai-chat/ai-chat-composer";
-import type { ChatModelOption } from "@/components/ai-chat/types";
+import {
+  ArrowUp,
+  ChevronDown,
+  Folder,
+  Infinity as InfinityIcon,
+  Plus,
+  Square,
+} from "lucide-react";
+import { BoardAvatar, BoardButton, LogoIcon, cx, useThemeMode } from "@repo/ui";
 import { panelSurfaceClassName } from "@/app/(dashboard)/_components/panel";
 import {
   MatchScoreBadge,
@@ -65,15 +71,6 @@ const TURN2_SOURCES: ChatSource[] = [
     chunk_index: 7,
     page_start: 9,
     score: 0.89,
-  },
-];
-
-const STAGE_MODELS: readonly ChatModelOption[] = [
-  {
-    id: "gemini-2.5-flash",
-    label: "Gemini 2.5 Flash",
-    shortLabel: "Gemini 2.5",
-    description: "Fast grounded retrieval",
   },
 ];
 
@@ -126,10 +123,6 @@ const REST = {
   compact: { x: 318, y: 316 },
 };
 const WALKTHROUGH_CURSOR = { at: REST, style: "real", ripple: true } as const;
-const SEND_TARGET = {
-  "data-target": "send",
-  "data-cursor": "pointer",
-} as const;
 
 async function script(a: Act<SceneState>) {
   await a.wait(480);
@@ -333,6 +326,90 @@ function StageSidebar() {
   );
 }
 
+// This walkthrough is inert. Keep the scripted cursor targets without
+// mounting dashboard popovers, form handlers or a textarea measurement loop.
+function StageComposer({
+  state,
+  compact,
+}: {
+  state: SceneState;
+  compact: boolean;
+}) {
+  const busy =
+    state.status === "routing" ||
+    (state.phase === "answer" && state.words < A2_WORDS);
+  // The scripted question wraps after "What prevents du" in the 358px scene.
+  const multiline = compact && state.draft.length > 16;
+
+  return (
+    <>
+      <div
+        data-target="composer"
+        data-cursor="ibeam"
+        data-stage-focused={state.focused || undefined}
+        className={cx(
+          "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center border border-zinc-200/70 bg-white/95 shadow-[0_2px_8px_rgba(0,0,0,0.04),0_12px_24px_-8px_rgba(0,0,0,0.06)] transition-[box-shadow,border-radius,padding] duration-150 ease-out dark:border-zinc-800/80 dark:bg-zinc-900/95 dark:shadow-[0_4px_20px_rgba(0,0,0,0.4)]",
+          multiline
+            ? "gap-y-2 rounded-2xl p-2 sm:p-2.5"
+            : "gap-x-1.5 rounded-[28px] p-1.5"
+        )}
+      >
+        <span className="grid size-8 place-items-center rounded-full bg-zinc-100/90 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+          <Plus className="size-4" />
+        </span>
+        <span
+          className={cx(
+            "truncate text-sm text-zinc-900 dark:text-zinc-100",
+            multiline
+              ? "col-span-3 row-start-1 px-2 py-1 leading-relaxed"
+              : "px-1 leading-snug"
+          )}
+        >
+          {state.draft || (
+            <span className="text-zinc-400 dark:text-zinc-500">
+              <span className="ob-wide-placeholder">
+                Ask questions about your project PDFs…
+              </span>
+              <span className="ob-compact-placeholder">Ask…</span>
+            </span>
+          )}
+        </span>
+        <span className="col-start-3 flex items-center gap-1.5">
+          <span className="flex items-center gap-1 px-2.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+            Gemini 2.5 <ChevronDown className="size-3 text-zinc-400" />
+          </span>
+          <BoardButton
+            data-target="send"
+            data-cursor="pointer"
+            type="button"
+            size="small"
+            variant="primary"
+            disabled={!busy && !state.draft}
+            iconOnly
+            aria-label={busy ? "Stop generation" : "Send message"}
+            className="size-8 rounded-full"
+          >
+            {busy ? (
+              <Square className="size-3 fill-current" />
+            ) : (
+              <ArrowUp className="size-4" strokeWidth={2.2} />
+            )}
+          </BoardButton>
+        </span>
+      </div>
+      <div className="mt-2 flex items-center justify-between px-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+        <span className="flex items-center gap-1.5">
+          <Folder className="size-3.5 text-zinc-400" /> Research Docs
+          <ChevronDown className="size-3 text-zinc-400" />
+        </span>
+        <span className="flex items-center gap-1.5">
+          <InfinityIcon className="size-3.5 text-zinc-400" /> Chat
+        </span>
+      </div>
+    </>
+  );
+}
+
 function Scene({
   state,
   layout,
@@ -347,14 +424,6 @@ function Scene({
   showPause: boolean;
 }) {
   const isCompact = layout === "compact";
-  const isStreaming = state.phase === "answer" && state.words < A2_WORDS;
-  const composerStatus =
-    state.status === "routing"
-      ? "submitting"
-      : isStreaming
-        ? "streaming"
-        : "idle";
-
   return (
     <div
       className={cx(
@@ -376,7 +445,7 @@ function Scene({
             inert
           >
             {!isCompact && (
-              <>
+              <span className="ob-project-path flex min-w-0 items-center gap-1.5">
                 <span className="flex items-center gap-1.5 truncate font-medium text-zinc-600 dark:text-zinc-300">
                   <RiFolderOpenLine className="size-3.5 shrink-0 text-zinc-400" />
                   <span className="truncate">Research Docs</span>
@@ -385,7 +454,7 @@ function Scene({
                   className="size-3.5 shrink-0 text-zinc-400"
                   aria-hidden="true"
                 />
-              </>
+              </span>
             )}
             <span className="truncate font-medium text-zinc-900 dark:text-zinc-100">
               Upload &amp; indexing
@@ -556,29 +625,7 @@ function Scene({
           </div>
 
           <div className="mx-auto w-full max-w-150 shrink-0 px-4 pt-1 pb-3.5 sm:px-6 sm:pb-4">
-            <AiChatComposer
-              controlData={{
-                surface: {
-                  "data-target": "composer",
-                  "data-cursor": "ibeam",
-                  "data-stage-focused": state.focused ? "true" : undefined,
-                },
-                submitButton: SEND_TARGET,
-              }}
-              value={state.draft}
-              onChange={noop}
-              model="gemini-2.5-flash"
-              effort={1}
-              models={STAGE_MODELS}
-              status={composerStatus}
-              mode="chat"
-              project={{ id: "eng", name: "Research Docs" }}
-              placeholder={
-                isCompact ? "Ask…" : "Ask questions about your project PDFs…"
-              }
-              onSubmit={noop}
-              onCancel={noop}
-            />
+            <StageComposer state={state} compact={isCompact} />
           </div>
         </div>
       </div>

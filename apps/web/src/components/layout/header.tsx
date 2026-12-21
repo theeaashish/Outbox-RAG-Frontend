@@ -1,12 +1,16 @@
 "use client";
 
 import { useEffect, type ComponentProps, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Button, Logo, useScroll, cn, ThemeToggle } from "@repo/ui";
+import { Button, Logo, useScroll, cn, ThemeIconButton } from "@repo/ui";
 import { useCurrentUser } from "@/features/auth/hooks";
-import { AccountMenu } from "./account-menu";
 import { MobileNav } from "./mobile-nav";
 import { navLinks, type NavItem } from "./nav-links";
+
+const AccountMenu = dynamic(() =>
+  import("./account-menu").then((module) => module.AccountMenu)
+);
 
 export type { NavItem };
 
@@ -167,8 +171,7 @@ export function Header({
           )}
           <div className="hidden items-center gap-2 md:flex">
             {actions ?? (showGuestActions && defaultActions)}
-            <ThemeToggle
-              collapsed
+            <ThemeIconButton
               className={
                 isOverSky
                   ? "text-[#1d1d1f]/85 hover:bg-black/6 hover:text-[#1d1d1f] dark:text-white/90 dark:hover:bg-white/12 dark:hover:text-white"
@@ -176,8 +179,7 @@ export function Header({
               }
             />
           </div>
-          <ThemeToggle
-            collapsed
+          <ThemeIconButton
             className={cn(
               "md:hidden",
               isOverSky &&

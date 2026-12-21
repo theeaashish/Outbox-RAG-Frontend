@@ -2,6 +2,9 @@
   "name": "@repo/ui",
   "version": "1.0.0",
   "private": true,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "description": "Shared React component library using Radix UI and Tailwind CSS",
   "main": "./src/index.ts",
   "types": "./src/index.ts",

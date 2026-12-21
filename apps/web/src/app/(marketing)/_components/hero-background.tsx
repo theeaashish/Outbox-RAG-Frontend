@@ -158,58 +158,66 @@ function DitherWaveLayer({ isDark }: { isDark: boolean }) {
           [14, 61, 184], // deep gallery sapphire
         ];
 
+    // Split the wave into x and y terms using the angle addition identities.
+    // The same 3px cells and animation phases now need trig once per axis,
+    // instead of several times per pixel on every frame.
+    const rowAt = (y: number) => {
+      const ny = y / gh;
+      const dy = (ny - 0.22) * 3.3;
+      return {
+        ny,
+        topAir: clamp01((ny - 0.04) / 0.24),
+        botFade: clamp01((1 - ny) / 0.26),
+        calm: (isDark ? 0.48 : 0.72) * Math.exp(-dy * dy),
+        ridgeCos: 0.03 * Math.cos(ny * 2.2),
+        ridgeSin: 0.03 * Math.sin(ny * 2.2),
+        foldCos: 0.5 * Math.cos(ny * 5),
+        foldSin: 0.5 * Math.sin(ny * 5),
+      };
+    };
+    let rows: ReturnType<typeof rowAt>[] = [];
+
     const resize = () => {
-      const w = host.clientWidth;
-      const h = host.clientHeight;
-      if (!w || !h) return;
-      gw = Math.max(1, Math.ceil(w / cell));
-      gh = Math.max(1, Math.ceil(h / cell));
+      const w = Math.ceil(host.clientWidth / cell);
+      const h = Math.ceil(host.clientHeight / cell);
+      if (!w || !h || (gw === w && gh === h)) return false;
+      gw = w;
+      gh = h;
       canvas.width = gw;
       canvas.height = gh;
       img = ctx.createImageData(gw, gh);
+      rows = Array.from({ length: gh }, (_, y) => rowAt(y));
+      return true;
     };
 
     const render = (t: number) => {
-      if (!img || !gw || !gh) return;
+      if (!img) return;
       const data = img.data;
       const last = palette.length - 1;
-      const invW = 1 / gw;
-      const invH = 1 / gh;
+      for (let x = 0; x < gw; x++) {
+        const nx = x / gw;
+        const cx = nx - 0.5;
+        const dx = cx * 1.65;
+        const calm = Math.exp(-dx * dx);
+        const flankBoost = Math.min(1, cx * cx * 2.6);
+        const crest =
+          0.34 - 0.22 * (cx * cx * 3.1) + 0.055 * Math.sin(nx * 5.2 + t * 0.45);
+        const ridgeAngle = nx * 9.5 - t * 0.32;
+        const ridgeCos = Math.cos(ridgeAngle);
+        const ridgeSin = Math.sin(ridgeAngle);
+        const foldAngle = nx * 6.8 - t * 0.4 + Math.cos(nx * 3.4 + t * 0.25);
+        const foldCos = Math.cos(foldAngle);
+        const foldSin = Math.sin(foldAngle);
 
-      for (let y = 0; y < gh; y++) {
-        const ny = y * invH; // 0 = top, 1 = bottom
-        const by = (y & 7) << 3;
-        for (let x = 0; x < gw; x++) {
-          const nx = x * invW; // 0 = left, 1 = right
-          const cx = nx - 0.5;
-
-          // Sweeping asymmetrical optical wave crest curving behind the stage
+        for (let y = 0; y < gh; y++) {
+          const row = rows[y]!;
+          const { ny, topAir, botFade } = row;
+          const by = (y & 7) << 3;
           const ridge =
-            0.34 -
-            0.22 * (cx * cx * 3.1) +
-            0.055 * Math.sin(nx * 5.2 + t * 0.45) +
-            0.03 * Math.cos(nx * 9.5 - t * 0.32 + ny * 2.2);
-
-          // Intensity peaks along the lower-mid hero & flanks around OutboxStage
+            crest + ridgeCos * row.ridgeCos - ridgeSin * row.ridgeSin;
           const depth = clamp01((ny - ridge + 0.16) / 0.62);
-          const flankBoost = Math.min(1, cx * cx * 2.6);
-          const topAir = clamp01((ny - 0.04) / 0.24);
-          const botFade = clamp01((1.0 - ny) / 0.26);
-
-          // Soft calm pocket right behind the headline so contrast stays effortless
-          const dx = cx * 1.65;
-          const dy = (ny - 0.22) * 3.3;
-          const calmMask = isDark
-            ? 1 - 0.48 * Math.exp(-(dx * dx + dy * dy))
-            : 1 - 0.72 * Math.exp(-(dx * dx + dy * dy));
-
-          // Secondary harmonic swell inside the cobalt field for sculptural folds
-          const fold =
-            0.5 +
-            0.5 *
-              Math.sin(
-                nx * 6.8 + ny * 5.0 - t * 0.4 + Math.cos(nx * 3.4 + t * 0.25)
-              );
+          const calmMask = 1 - calm * row.calm;
+          const fold = 0.5 + foldSin * row.foldCos + foldCos * row.foldSin;
 
           let v =
             (depth * (0.68 + 0.22 * fold) + flankBoost * 0.28 * topAir) *
@@ -248,9 +256,9 @@ function DitherWaveLayer({ isDark }: { isDark: boolean }) {
 
     let raf = 0;
     let onScreen = true;
-    let lastDraw = 0;
-    const minFrameMs = 1000 / 12; // Smooth, unhurried, near-zero CPU
-    const startMs = performance.now();
+    let lastDraw = performance.now();
+    const minFrameMs = 1000 / 12;
+    const startMs = lastDraw;
 
     const tick = (now: number) => {
       if (reduced || !onScreen || document.hidden) {
@@ -265,10 +273,7 @@ function DitherWaveLayer({ isDark }: { isDark: boolean }) {
     };
 
     const startLoop = () => {
-      if (reduced) {
-        render(0);
-        return;
-      }
+      if (reduced) return;
       if (!raf && onScreen && !document.hidden) {
         raf = window.requestAnimationFrame(tick);
       }
@@ -284,8 +289,9 @@ function DitherWaveLayer({ isDark }: { isDark: boolean }) {
     startLoop();
 
     const ro = new ResizeObserver(() => {
-      resize();
-      render(reduced ? 0 : (performance.now() - startMs) / 1000);
+      if (!resize()) return;
+      lastDraw = performance.now();
+      render(reduced ? 0 : (lastDraw - startMs) / 1000);
     });
     ro.observe(host);
 

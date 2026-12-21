@@ -103,6 +103,7 @@
 }
 
 .fb-picture {
+  min-height: 1px;
   position: absolute;
   bottom: 0;
 }
