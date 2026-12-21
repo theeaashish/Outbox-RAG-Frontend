@@ -108,14 +108,10 @@ export function HeroBackground({ variant = "silk" }: HeroBackgroundProps) {
 
 /** 8x8 Bayer ordered-dithering threshold matrix normalized to [0, 1). */
 const BAYER_8 = [
-  0, 48, 12, 60, 3, 51, 15, 63,
-  32, 16, 44, 28, 35, 19, 47, 31,
-  8, 56, 4, 52, 11, 59, 7, 55,
-  40, 24, 36, 20, 43, 27, 39, 23,
-  2, 50, 14, 62, 1, 49, 13, 61,
-  34, 18, 46, 30, 33, 17, 45, 29,
-  10, 58, 6, 54, 9, 57, 5, 53,
-  42, 26, 38, 22, 41, 25, 37, 21,
+  0, 48, 12, 60, 3, 51, 15, 63, 32, 16, 44, 28, 35, 19, 47, 31, 8, 56, 4, 52,
+  11, 59, 7, 55, 40, 24, 36, 20, 43, 27, 39, 23, 2, 50, 14, 62, 1, 49, 13, 61,
+  34, 18, 46, 30, 33, 17, 45, 29, 10, 58, 6, 54, 9, 57, 5, 53, 42, 26, 38, 22,
+  41, 25, 37, 21,
 ].map((v) => (v + 0.5) / 64);
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -385,7 +381,10 @@ function SilkRibbonLayer({ isDark }: { isDark: boolean }) {
             gradientUnits="userSpaceOnUse"
             gradientTransform="translate(160 280) rotate(22) scale(720 480)"
           >
-            <stop stopColor={isDark ? "#2563eb" : "#3b82f6"} stopOpacity={isDark ? "0.62" : "0.52"} />
+            <stop
+              stopColor={isDark ? "#2563eb" : "#3b82f6"}
+              stopOpacity={isDark ? "0.62" : "0.52"}
+            />
             <stop offset="1" stopColor="#155dfc" stopOpacity="0" />
           </radialGradient>
 
@@ -397,30 +396,100 @@ function SilkRibbonLayer({ isDark }: { isDark: boolean }) {
             gradientUnits="userSpaceOnUse"
             gradientTransform="translate(1280 240) rotate(155) scale(740 500)"
           >
-            <stop stopColor={isDark ? "#38bdf8" : "#2563eb"} stopOpacity={isDark ? "0.48" : "0.46"} />
+            <stop
+              stopColor={isDark ? "#38bdf8" : "#2563eb"}
+              stopOpacity={isDark ? "0.48" : "0.46"}
+            />
             <stop offset="1" stopColor="#1d4ed8" stopOpacity="0" />
           </radialGradient>
 
-          <linearGradient id="hb-silk-fold-1" x1="0" y1="0" x2="1440" y2="820" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor={isDark ? "#1e40af" : "#60a5fa"} stopOpacity={isDark ? "0.65" : "0.55"} />
-            <stop offset="0.48" stopColor={isDark ? "#2563eb" : "#2563eb"} stopOpacity={isDark ? "0.45" : "0.42"} />
-            <stop offset="1" stopColor={isDark ? "#0ea5e9" : "#93c5fd"} stopOpacity={isDark ? "0.22" : "0.2"} />
+          <linearGradient
+            id="hb-silk-fold-1"
+            x1="0"
+            y1="0"
+            x2="1440"
+            y2="820"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop
+              offset="0"
+              stopColor={isDark ? "#1e40af" : "#60a5fa"}
+              stopOpacity={isDark ? "0.65" : "0.55"}
+            />
+            <stop
+              offset="0.48"
+              stopColor={isDark ? "#2563eb" : "#2563eb"}
+              stopOpacity={isDark ? "0.45" : "0.42"}
+            />
+            <stop
+              offset="1"
+              stopColor={isDark ? "#0ea5e9" : "#93c5fd"}
+              stopOpacity={isDark ? "0.22" : "0.2"}
+            />
           </linearGradient>
 
-          <linearGradient id="hb-silk-fold-2" x1="1440" y1="120" x2="120" y2="880" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor={isDark ? "#38bdf8" : "#3b82f6"} stopOpacity={isDark ? "0.48" : "0.48"} />
-            <stop offset="0.52" stopColor={isDark ? "#1d4ed8" : "#155dfc"} stopOpacity={isDark ? "0.55" : "0.5"} />
-            <stop offset="1" stopColor={isDark ? "#0c1e52" : "#dbeafe"} stopOpacity={isDark ? "0.35" : "0.1"} />
+          <linearGradient
+            id="hb-silk-fold-2"
+            x1="1440"
+            y1="120"
+            x2="120"
+            y2="880"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop
+              offset="0"
+              stopColor={isDark ? "#38bdf8" : "#3b82f6"}
+              stopOpacity={isDark ? "0.48" : "0.48"}
+            />
+            <stop
+              offset="0.52"
+              stopColor={isDark ? "#1d4ed8" : "#155dfc"}
+              stopOpacity={isDark ? "0.55" : "0.5"}
+            />
+            <stop
+              offset="1"
+              stopColor={isDark ? "#0c1e52" : "#dbeafe"}
+              stopOpacity={isDark ? "0.35" : "0.1"}
+            />
           </linearGradient>
 
-          <linearGradient id="hb-silk-rim" x1="0" y1="0" x2="1440" y2="0" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor={isDark ? "#93c5fd" : "#ffffff"} stopOpacity="0" />
-            <stop offset="0.35" stopColor={isDark ? "#bae6fd" : "#ffffff"} stopOpacity={isDark ? "0.5" : "0.85"} />
-            <stop offset="0.7" stopColor={isDark ? "#60a5fa" : "#dbeafe"} stopOpacity={isDark ? "0.35" : "0.65"} />
-            <stop offset="1" stopColor={isDark ? "#3b82f6" : "#ffffff"} stopOpacity="0" />
+          <linearGradient
+            id="hb-silk-rim"
+            x1="0"
+            y1="0"
+            x2="1440"
+            y2="0"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop
+              offset="0"
+              stopColor={isDark ? "#93c5fd" : "#ffffff"}
+              stopOpacity="0"
+            />
+            <stop
+              offset="0.35"
+              stopColor={isDark ? "#bae6fd" : "#ffffff"}
+              stopOpacity={isDark ? "0.5" : "0.85"}
+            />
+            <stop
+              offset="0.7"
+              stopColor={isDark ? "#60a5fa" : "#dbeafe"}
+              stopOpacity={isDark ? "0.35" : "0.65"}
+            />
+            <stop
+              offset="1"
+              stopColor={isDark ? "#3b82f6" : "#ffffff"}
+              stopOpacity="0"
+            />
           </linearGradient>
 
-          <filter id="hb-silk-blur" x="-15%" y="-15%" width="130%" height="130%">
+          <filter
+            id="hb-silk-blur"
+            x="-15%"
+            y="-15%"
+            width="130%"
+            height="130%"
+          >
             <feGaussianBlur stdDeviation="24" />
           </filter>
         </defs>
@@ -557,7 +626,9 @@ function FlutedGlassLayer({ isDark }: { isDark: boolean }) {
  * Zero grid lines — just organic hairline contours framing the stage.
  */
 function ContourLayer({ isDark }: { isDark: boolean }) {
-  const stroke = isDark ? "rgba(147, 197, 253, 0.14)" : "rgba(21, 93, 252, 0.1)";
+  const stroke = isDark
+    ? "rgba(147, 197, 253, 0.14)"
+    : "rgba(21, 93, 252, 0.1)";
   const accentStroke = isDark
     ? "rgba(96, 165, 250, 0.24)"
     : "rgba(21, 93, 252, 0.18)";

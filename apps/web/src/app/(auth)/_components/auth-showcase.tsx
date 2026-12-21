@@ -12,14 +12,10 @@ import "./auth-showcase.css";
 
 /** 8x8 Bayer ordered-dithering threshold matrix normalized to [0, 1). */
 const BAYER_8 = [
-  0, 48, 12, 60, 3, 51, 15, 63,
-  32, 16, 44, 28, 35, 19, 47, 31,
-  8, 56, 4, 52, 11, 59, 7, 55,
-  40, 24, 36, 20, 43, 27, 39, 23,
-  2, 50, 14, 62, 1, 49, 13, 61,
-  34, 18, 46, 30, 33, 17, 45, 29,
-  10, 58, 6, 54, 9, 57, 5, 53,
-  42, 26, 38, 22, 41, 25, 37, 21,
+  0, 48, 12, 60, 3, 51, 15, 63, 32, 16, 44, 28, 35, 19, 47, 31, 8, 56, 4, 52,
+  11, 59, 7, 55, 40, 24, 36, 20, 43, 27, 39, 23, 2, 50, 14, 62, 1, 49, 13, 61,
+  34, 18, 46, 30, 33, 17, 45, 29, 10, 58, 6, 54, 9, 57, 5, 53, 42, 26, 38, 22,
+  41, 25, 37, 21,
 ].map((v) => (v + 0.5) / 64);
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -115,7 +111,9 @@ function AuthDitherBackdrop({
             const aura = Math.exp(-(dx * dx + dy * dy));
             const crest = Math.exp(-((ny - ridge) * (ny - ridge)) / 0.032);
             const bottomFade = clamp01((0.92 - ny) / 0.32);
-            v = clamp01((aura * (0.62 + 0.3 * fold) + crest * 0.28) * bottomFade);
+            v = clamp01(
+              (aura * (0.62 + 0.3 * fold) + crest * 0.28) * bottomFade
+            );
           } else {
             // Crisp sky highlight arching behind the pipeline down to deep sapphire below
             const dx = cx * 1.45;
@@ -190,7 +188,9 @@ function AuthDitherBackdrop({
 
     const ro = new ResizeObserver(() => {
       resize();
-      render(reducedMotion || paused ? 0 : (performance.now() - startMs) / 1000);
+      render(
+        reducedMotion || paused ? 0 : (performance.now() - startMs) / 1000
+      );
     });
     ro.observe(host);
 
@@ -216,11 +216,7 @@ function AuthDitherBackdrop({
   }, [isDark, paused, reducedMotion]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className="auth-reel__dither"
-    />
+    <canvas ref={canvasRef} aria-hidden="true" className="auth-reel__dither" />
   );
 }
 
