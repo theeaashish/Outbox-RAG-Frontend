@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  RiCheckLine,
-  RiFilePdfLine,
-  RiFolder6Line,
-  RiFolderOpenLine,
-  RiRestartLine,
-  RiUploadCloud2Line,
-} from "@remixicon/react";
+  CloudUploadIcon,
+  Folder01Icon,
+  Folder02Icon,
+  Pdf01Icon,
+  RefreshIcon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
 import { BoardButton, cx, useThemeMode } from "@repo/ui";
 import { panelSurfaceClassName } from "@/app/(dashboard)/_components/panel";
 import { StatusChip } from "./status-chip";
@@ -116,30 +117,40 @@ function IngestionPanel({ on, layout }: { on: boolean; layout: Layout }) {
     >
       <div
         className={cx(
-          "flex items-center justify-between gap-3 border-b border-zinc-200/75 py-3 pl-4 dark:border-zinc-800",
+          "flex items-center justify-between gap-3 border-b border-black/[0.06] py-3 pl-4 dark:border-white/[0.07]",
           isCompact ? "pr-8" : "pr-12"
         )}
       >
         <div className="flex min-w-0 items-center gap-2">
-          <RiFolderOpenLine className="size-4 shrink-0 text-zinc-500 dark:text-zinc-400" />
-          <span className="truncate text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">
+          <HugeiconsIcon
+            icon={Folder02Icon}
+            size={15}
+            strokeWidth={1.7}
+            className="shrink-0 text-neutral-500 dark:text-neutral-400"
+          />
+          <span className="truncate text-[13px] font-medium text-neutral-900 dark:text-neutral-100">
             Platform Docs
           </span>
-          <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 text-[10.5px] font-medium tabular-nums text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+          <span className="rounded-md bg-black/[0.045] px-1.5 py-0.5 text-[10.5px] font-medium tabular-nums text-neutral-500 dark:bg-white/[0.07] dark:text-neutral-400">
             4 files
           </span>
         </div>
 
-        <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200/80 bg-zinc-50 px-2.5 text-[11px] font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-200">
-          <RiUploadCloud2Line className="size-3.5 text-zinc-500 dark:text-zinc-400" />
+        <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-black/[0.04] px-2.5 text-[11px] font-medium text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-200">
+          <HugeiconsIcon
+            icon={CloudUploadIcon}
+            size={13}
+            strokeWidth={1.75}
+            className="text-neutral-500 dark:text-neutral-400"
+          />
           <span>{isCompact ? "Upload" : "Upload PDF"}</span>
         </span>
       </div>
 
-      <div className="divide-y divide-zinc-100 text-xs dark:divide-zinc-800/70">
+      <div className="divide-y divide-black/[0.05] text-xs dark:divide-white/[0.06]">
         <div
           className={cx(
-            "grid items-center gap-3 py-2 pl-4 text-[10.5px] font-medium text-zinc-400 dark:text-zinc-500",
+            "grid items-center gap-3 py-2 pl-4 text-[10.5px] font-medium text-neutral-400 dark:text-neutral-500",
             isCompact
               ? "grid-cols-[minmax(0,1fr)_96px] pr-8"
               : "grid-cols-[minmax(0,1fr)_96px_56px_44px] pr-12"
@@ -160,8 +171,13 @@ function IngestionPanel({ on, layout }: { on: boolean; layout: Layout }) {
           )}
         >
           <div className="flex min-w-0 items-center gap-2">
-            <RiFilePdfLine className="size-4 shrink-0 text-rose-500" />
-            <span className="truncate font-medium text-zinc-800 dark:text-zinc-200">
+            <HugeiconsIcon
+              icon={Pdf01Icon}
+              size={15}
+              strokeWidth={1.7}
+              className="shrink-0 text-neutral-400 dark:text-neutral-500"
+            />
+            <span className="truncate font-medium text-neutral-800 dark:text-neutral-200">
               q4-financials.pdf
             </span>
           </div>
@@ -169,7 +185,7 @@ function IngestionPanel({ on, layout }: { on: boolean; layout: Layout }) {
             <StatusChip status="ready" />
           </div>
           {!isCompact && (
-            <span className="text-right font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+            <span className="text-right text-[11px] tabular-nums text-neutral-500 dark:text-neutral-400">
               142
             </span>
           )}
@@ -189,8 +205,13 @@ function IngestionPanel({ on, layout }: { on: boolean; layout: Layout }) {
           )}
         >
           <div className="flex min-w-0 items-center gap-2">
-            <RiFilePdfLine className="size-4 shrink-0 text-rose-500" />
-            <span className="truncate font-medium text-zinc-900 dark:text-zinc-100">
+            <HugeiconsIcon
+              icon={Pdf01Icon}
+              size={15}
+              strokeWidth={1.7}
+              className="shrink-0 text-neutral-500 dark:text-neutral-400"
+            />
+            <span className="truncate font-medium text-neutral-900 dark:text-neutral-100">
               security-policy.pdf
             </span>
           </div>
@@ -205,7 +226,7 @@ function IngestionPanel({ on, layout }: { on: boolean; layout: Layout }) {
             />
           </div>
           {!isCompact && (
-            <span className="text-right font-mono text-[11px] tabular-nums text-zinc-700 dark:text-zinc-300">
+            <span className="text-right text-[11px] tabular-nums text-neutral-700 dark:text-neutral-300">
               <States
                 value={on ? "done" : "wait"}
                 align="end"
@@ -232,8 +253,13 @@ function IngestionPanel({ on, layout }: { on: boolean; layout: Layout }) {
           )}
         >
           <div className="flex min-w-0 items-center gap-2">
-            <RiFilePdfLine className="size-4 shrink-0 text-rose-500" />
-            <span className="truncate font-medium text-zinc-800 dark:text-zinc-200">
+            <HugeiconsIcon
+              icon={Pdf01Icon}
+              size={15}
+              strokeWidth={1.7}
+              className="shrink-0 text-neutral-400 dark:text-neutral-500"
+            />
+            <span className="truncate font-medium text-neutral-800 dark:text-neutral-200">
               runbook-v3.pdf
             </span>
           </div>
@@ -241,7 +267,7 @@ function IngestionPanel({ on, layout }: { on: boolean; layout: Layout }) {
             <StatusChip status="ready" />
           </div>
           {!isCompact && (
-            <span className="text-right font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+            <span className="text-right text-[11px] tabular-nums text-neutral-500 dark:text-neutral-400">
               64
             </span>
           )}
@@ -350,10 +376,10 @@ function CommitStatTile() {
               <div className="fb-tx-slot" inert aria-hidden="true">
                 <div className="fb-tx-box" data-on={s.on || undefined}>
                   <div className="mb-2 flex items-center justify-between text-[10.5px]">
-                    <span className="font-mono font-medium text-zinc-400">
+                    <span className="font-medium text-neutral-400">
                       PostgreSQL TX
                     </span>
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px]">
+                    <span className="inline-flex items-center gap-1.5 text-[10.5px]">
                       <span
                         className={cx(
                           "size-1.5 rounded-full transition-colors duration-200",
@@ -377,10 +403,10 @@ function CommitStatTile() {
 
                   <div className="flex flex-col gap-1.5">
                     <div className="fb-tx-row">
-                      <span className="font-mono text-[11px] text-zinc-200">
+                      <span className="font-mono text-[11px] text-neutral-200">
                         documents
                       </span>
-                      <span className="ml-auto font-mono text-[10px] text-zinc-400">
+                      <span className="ml-auto text-[10.5px] text-neutral-400">
                         pending
                       </span>
                       <Check
@@ -392,10 +418,10 @@ function CommitStatTile() {
                     </div>
 
                     <div className="fb-tx-row">
-                      <span className="font-mono text-[11px] text-zinc-200">
+                      <span className="font-mono text-[11px] text-neutral-200">
                         outbox_events
                       </span>
-                      <span className="ml-auto font-mono text-[10px] text-zinc-400">
+                      <span className="ml-auto text-[10.5px] text-neutral-400">
                         queued
                       </span>
                       <Check
@@ -447,14 +473,18 @@ function RetryTile({ theme }: { theme: "light" | "dark" }) {
                 >
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-500 dark:bg-rose-950/50 dark:text-rose-400">
-                        <RiFilePdfLine className="size-4" />
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-black/[0.04] text-neutral-500 dark:bg-white/[0.07] dark:text-neutral-400">
+                        <HugeiconsIcon
+                          icon={Pdf01Icon}
+                          size={15}
+                          strokeWidth={1.7}
+                        />
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate text-[12.5px] font-medium text-zinc-900 dark:text-zinc-100">
+                        <p className="truncate text-[12.5px] font-medium text-neutral-900 dark:text-neutral-100">
                           scanned-invoice.pdf
                         </p>
-                        <p className="font-mono text-[10.5px] text-zinc-400 dark:text-zinc-500">
+                        <p className="text-[11px] tabular-nums text-neutral-400 dark:text-neutral-500">
                           <States
                             value={s.on ? "done" : "failed"}
                             align="start"
@@ -477,8 +507,8 @@ function RetryTile({ theme }: { theme: "light" | "dark" }) {
                     />
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-zinc-100 pt-2.5 dark:border-zinc-800">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-black/[0.05] pt-2.5 dark:border-white/[0.07]">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] text-neutral-500 dark:text-neutral-400">
                       <Check
                         pending={!s.on}
                         on={s.on}
@@ -499,7 +529,7 @@ function RetryTile({ theme }: { theme: "light" | "dark" }) {
                       type="button"
                       variant={s.on ? "secondary" : "primary"}
                       size="xs"
-                      className="h-6.5 px-2.5 text-[11px]"
+                      className="h-6.5 rounded-md px-2.5 text-[11px]"
                       data-on={s.on || undefined}
                     >
                       <States
@@ -507,13 +537,22 @@ function RetryTile({ theme }: { theme: "light" | "dark" }) {
                         states={{
                           retry: (
                             <span className="inline-flex items-center gap-1">
-                              <RiRestartLine className="size-3" />
+                              <HugeiconsIcon
+                                icon={RefreshIcon}
+                                size={12}
+                                strokeWidth={1.9}
+                              />
                               <span>Retry</span>
                             </span>
                           ),
                           done: (
                             <span className="inline-flex items-center gap-1">
-                              <RiCheckLine className="size-3 text-emerald-600 dark:text-emerald-400" />
+                              <HugeiconsIcon
+                                icon={Tick02Icon}
+                                size={12}
+                                strokeWidth={2}
+                                className="text-emerald-600 dark:text-emerald-400"
+                              />
                               <span>Requeued</span>
                             </span>
                           ),
@@ -564,9 +603,13 @@ function ProjectsStackTile({ theme }: { theme: "light" | "dark" }) {
                     panelSurfaceClassName
                   )}
                 >
-                  <div className="flex items-center justify-between text-[11px] text-zinc-400 dark:text-zinc-500">
+                  <div className="flex items-center justify-between text-[11px] text-neutral-400 dark:text-neutral-500">
                     <span className="inline-flex items-center gap-1.5 font-medium">
-                      <RiFolder6Line className="size-3.5" />
+                      <HugeiconsIcon
+                        icon={Folder01Icon}
+                        size={13}
+                        strokeWidth={1.7}
+                      />
                       <span>Compliance Q4</span>
                     </span>
                     <span className="tabular-nums">9 PDFs</span>
@@ -579,12 +622,19 @@ function ProjectsStackTile({ theme }: { theme: "light" | "dark" }) {
                     panelSurfaceClassName
                   )}
                 >
-                  <div className="flex items-center justify-between text-[11.5px] text-zinc-600 dark:text-zinc-300">
+                  <div className="flex items-center justify-between text-[11.5px] text-neutral-600 dark:text-neutral-300">
                     <span className="inline-flex items-center gap-1.5 font-medium">
-                      <RiFolder6Line className="size-3.5 text-zinc-400" />
+                      <HugeiconsIcon
+                        icon={Folder01Icon}
+                        size={13}
+                        strokeWidth={1.7}
+                        className="text-neutral-400"
+                      />
                       <span>Legal Contracts</span>
                     </span>
-                    <span className="tabular-nums text-zinc-400">6 PDFs</span>
+                    <span className="tabular-nums text-neutral-400">
+                      6 PDFs
+                    </span>
                   </div>
                 </div>
 
@@ -595,9 +645,13 @@ function ProjectsStackTile({ theme }: { theme: "light" | "dark" }) {
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">
-                      <span className="flex size-6 items-center justify-center rounded-lg bg-linear-to-b from-accent-500 to-accent-600 text-white shadow-xs">
-                        <RiFolderOpenLine className="size-3.5" />
+                    <span className="inline-flex items-center gap-2 text-[13px] font-medium text-neutral-900 dark:text-neutral-100">
+                      <span className="flex size-6 items-center justify-center rounded-lg bg-linear-to-b from-accent-500 to-accent-600 text-white">
+                        <HugeiconsIcon
+                          icon={Folder02Icon}
+                          size={13}
+                          strokeWidth={1.8}
+                        />
                       </span>
                       <span>Engineering Specs</span>
                     </span>
@@ -606,9 +660,14 @@ function ProjectsStackTile({ theme }: { theme: "light" | "dark" }) {
                     </span>
                   </div>
 
-                  <div className="mt-2.5 flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <div className="mt-2.5 flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
                     <span className="inline-flex items-center gap-1.5">
-                      <RiFilePdfLine className="size-3.5 text-rose-500" />
+                      <HugeiconsIcon
+                        icon={Pdf01Icon}
+                        size={13}
+                        strokeWidth={1.7}
+                        className="text-neutral-400"
+                      />
                       <span className="tabular-nums">
                         14 PDFs · isolated index
                       </span>
@@ -669,7 +728,7 @@ function PipelineDiagramTile({ theme }: { theme: "light" | "dark" }) {
                         key={sig.id}
                         data-target={sig.id}
                         className={cx(
-                          "fb-diagram-node px-2.5 py-1.5 text-[11px] font-medium text-zinc-700 dark:text-zinc-200",
+                          "fb-diagram-node px-2.5 py-1.5 text-[11px] font-medium text-neutral-700 dark:text-neutral-200",
                           panelSurfaceClassName
                         )}
                       >
@@ -686,10 +745,10 @@ function PipelineDiagramTile({ theme }: { theme: "light" | "dark" }) {
                       panelSurfaceClassName
                     )}
                   >
-                    <span className="font-mono text-[10px] font-semibold text-accent-600 dark:text-accent-400">
+                    <span className="text-[10.5px] font-medium text-accent-600 dark:text-accent-400">
                       pgvector
                     </span>
-                    <span className="mt-0.5 text-[12px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+                    <span className="mt-0.5 text-[12px] font-medium tracking-tight text-neutral-900 dark:text-neutral-100">
                       768d HNSW
                     </span>
                   </div>
@@ -725,17 +784,17 @@ export function FeaturesBento() {
     <section
       id="features"
       aria-labelledby="features-heading"
-      className="bg-white py-16 sm:py-24 dark:bg-zinc-950"
+      className="bg-white py-16 sm:py-24 dark:bg-[#0a0a0a]"
     >
       <div className="mx-auto w-full max-w-265 px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
           <h2
             id="features-heading"
-            className="text-balance font-medium tracking-[-0.03em] leading-[1.12] text-[clamp(1.625rem,1.1rem+1.8vw,2.375rem)] text-[#1d1d1f] dark:text-zinc-50"
+            className="text-balance font-medium tracking-[-0.03em] leading-[1.12] text-[clamp(1.625rem,1.1rem+1.8vw,2.375rem)] text-neutral-900 dark:text-neutral-50"
           >
             Built so uploads never silently fail.
           </h2>
-          <p className="mx-auto mt-3.5 max-w-[52ch] text-pretty text-[15px] leading-[1.58] text-[#6e6e73] sm:text-[16.5px] dark:text-zinc-400">
+          <p className="mx-auto mt-3.5 max-w-[52ch] text-pretty text-[15px] leading-[1.58] text-neutral-500 sm:text-[16.5px] dark:text-neutral-400">
             Transactional database state, fenced background indexing, and clean
             project boundaries keep every answer backed by its source.
           </p>

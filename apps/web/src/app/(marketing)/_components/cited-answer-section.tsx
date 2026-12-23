@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { RiFilePdfLine, RiShieldCheckLine } from "@remixicon/react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Pdf01Icon, Shield01Icon } from "@hugeicons/core-free-icons";
 import { cx, useThemeMode } from "@repo/ui";
 import { MatchScoreBadge } from "@/app/(dashboard)/_components/sources-drawer";
 import { Bar, useReducedMotion } from "@/components/stageshow-kit";
@@ -105,33 +106,32 @@ export function CitedAnswerSection() {
     <section
       id="citations"
       aria-labelledby="cited-answer-heading"
-      className="bg-white py-16 sm:py-24 dark:bg-zinc-950"
+      className="bg-white py-16 sm:py-24 dark:bg-[#0a0a0a]"
     >
       <div className="mx-auto w-full max-w-265 px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
           <h2
             id="cited-answer-heading"
-            className="text-balance font-medium tracking-[-0.03em] leading-[1.12] text-[clamp(1.625rem,1.1rem+1.8vw,2.375rem)] text-[#1d1d1f] dark:text-zinc-50"
+            className="text-balance font-medium tracking-[-0.03em] leading-[1.12] text-[clamp(1.625rem,1.1rem+1.8vw,2.375rem)] text-neutral-900 dark:text-neutral-50"
           >
             Every claim opens its page.
           </h2>
-          <p className="mx-auto mt-3.5 max-w-[52ch] text-pretty text-[15px] leading-[1.58] text-[#6e6e73] sm:text-[16.5px] dark:text-zinc-400">
+          <p className="mx-auto mt-3.5 max-w-[52ch] text-pretty text-[15px] leading-[1.58] text-neutral-500 sm:text-[16.5px] dark:text-neutral-400">
             Select any inline citation to jump straight to the matching PDF
             passage, page number, and similarity score.
           </p>
         </div>
 
-        {/* Unified Apple light showcase: prose directly on stage, physical cropped PDF page on right */}
         <div
           ref={stageRef}
           data-theme={theme}
-          className="ca-stage mt-10 overflow-hidden rounded-3xl border border-transparent bg-[#f5f5f7] px-5 pt-7 ring-1 ring-black/5.5 sm:mt-12 sm:px-9 sm:pt-10 lg:px-11 lg:pt-11 dark:bg-[#14161b] dark:ring-white/8"
+          className="ca-stage mt-10 overflow-hidden rounded-[24px] border border-black/[0.06] bg-[#f5f5f4] px-5 pt-7 sm:mt-12 sm:px-9 sm:pt-10 lg:px-11 lg:pt-11 dark:border-white/[0.07] dark:bg-[#141414]"
         >
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-stretch lg:gap-12">
             {/* Left column: Unboxed editorial question & answer */}
             <div className="flex min-w-0 flex-col justify-between pb-2 lg:pb-11">
               <div>
-                <p className="text-[13.5px] font-medium text-[#6e6e73] dark:text-zinc-400">
+                <p className="text-[13.5px] font-medium text-neutral-500 dark:text-neutral-400">
                   “When does a downtime credit apply under our enterprise SLA?”
                 </p>
 
@@ -145,8 +145,8 @@ export function CitedAnswerSection() {
                           className={cx(
                             "ca-claim",
                             isActive
-                              ? "text-[#1d1d1f] decoration-accent-500/45 dark:text-zinc-50 dark:decoration-accent-400/55"
-                              : "text-[#6e6e73] decoration-transparent dark:text-zinc-400"
+                              ? "text-neutral-900 decoration-accent-500/45 dark:text-neutral-50 dark:decoration-accent-400/55"
+                              : "text-neutral-500 decoration-transparent dark:text-neutral-400"
                           )}
                         >
                           {item.claimText}
@@ -157,10 +157,10 @@ export function CitedAnswerSection() {
                           aria-pressed={isActive}
                           aria-label={`Inspect citation ${item.citation}: ${item.documentName}, ${item.pageLabel}`}
                           className={cx(
-                            "ca-cite-pill inline-flex h-5.5 min-w-5.5 cursor-pointer items-center justify-center rounded-md px-1.5 font-mono text-[11px] font-semibold leading-none align-[0.08em] tabular-nums select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
+                            "ca-cite-pill inline-flex h-5.5 min-w-5.5 cursor-pointer items-center justify-center rounded-md px-1.5 align-[0.08em] text-[11px] font-medium leading-none tabular-nums select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
                             isActive
-                              ? "bg-accent-600 text-white shadow-xs ring-1 ring-accent-600 dark:bg-accent-500 dark:ring-accent-500"
-                              : "bg-white text-accent-700 ring-1 ring-black/8 hover:bg-accent-50 hover:ring-accent-300 dark:bg-zinc-900 dark:text-accent-300 dark:ring-white/12 dark:hover:bg-zinc-800"
+                              ? "bg-accent-600 text-white dark:bg-accent-500"
+                              : "bg-black/[0.05] text-neutral-700 hover:bg-accent-50 hover:text-accent-700 dark:bg-white/[0.08] dark:text-neutral-300 dark:hover:bg-accent-950/60 dark:hover:text-accent-300"
                           )}
                         >
                           {item.citation}
@@ -171,9 +171,12 @@ export function CitedAnswerSection() {
                 </div>
               </div>
 
-              <div className="mt-8 flex items-center gap-2 text-[12.5px] font-medium text-[#6e6e73] dark:text-zinc-400">
-                <RiShieldCheckLine
-                  className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+              <div className="mt-8 flex items-center gap-2 text-[12.5px] font-medium text-neutral-500 dark:text-neutral-400">
+                <HugeiconsIcon
+                  icon={Shield01Icon}
+                  size={15}
+                  strokeWidth={1.75}
+                  className="shrink-0 text-emerald-600 dark:text-emerald-400"
                   aria-hidden="true"
                 />
                 <span>
@@ -188,31 +191,36 @@ export function CitedAnswerSection() {
               {/* Quiet back sheet giving real physical document stack depth */}
               <div
                 aria-hidden="true"
-                className="mx-3 -mb-2.5 h-4 rounded-t-xl border border-transparent bg-white/75 ring-1 ring-black/4.5 dark:bg-zinc-800/60 dark:ring-white/6"
+                className="mx-3 -mb-2.5 h-4 rounded-t-xl border border-b-0 border-black/[0.05] bg-white/75 dark:border-white/[0.06] dark:bg-[#1a1a1a]/80"
               />
 
               {/* Active PDF Page Sheet */}
-              <div className="relative rounded-t-2xl border border-transparent border-b-0 bg-white px-5 pt-5 pb-8 shadow-[0_24px_48px_-14px_rgb(0_0_0/0.12),0_4px_12px_rgb(0_0_0/0.04)] ring-1 ring-black/6 sm:px-7 sm:pt-6 sm:pb-10 dark:bg-zinc-900 dark:ring-white/9">
+              <div className="relative rounded-t-2xl border border-b-0 border-black/[0.06] bg-white px-5 pt-5 pb-8 shadow-[0_20px_44px_-16px_rgb(0_0_0/0.1)] sm:px-7 sm:pt-6 sm:pb-10 dark:border-white/[0.08] dark:bg-[#1b1b1b] dark:shadow-none">
                 <div
                   key={activeClaim.citation}
                   className={cx(animateSwap && "ca-page-enter")}
                 >
                   {/* Document header */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-3.5 dark:border-zinc-800">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.05] pb-3.5 dark:border-white/[0.07]">
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-500 dark:bg-rose-950/50 dark:text-rose-400">
-                        <RiFilePdfLine className="size-4" aria-hidden="true" />
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-black/[0.04] text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300">
+                        <HugeiconsIcon
+                          icon={Pdf01Icon}
+                          size={15}
+                          strokeWidth={1.7}
+                          aria-hidden="true"
+                        />
                       </span>
                       <span
-                        className="truncate text-[13.5px] font-medium text-zinc-900 dark:text-zinc-100"
+                        className="truncate text-[13.5px] font-medium text-neutral-900 dark:text-neutral-100"
                         title={activeClaim.documentName}
                       >
                         {activeClaim.documentName}
                       </span>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2 text-[11.5px] tabular-nums text-zinc-500 dark:text-zinc-400">
-                      <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                    <div className="flex shrink-0 items-center gap-2 text-[11.5px] tabular-nums text-neutral-500 dark:text-neutral-400">
+                      <span className="font-medium text-neutral-700 dark:text-neutral-300">
                         {activeClaim.pageLabel}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -229,16 +237,16 @@ export function CitedAnswerSection() {
                   </div>
 
                   {/* Highlighted grounded excerpt on the page */}
-                  <div className="my-5 rounded-xl bg-accent-50/75 px-4 py-3.5 ring-1 ring-accent-500/20 dark:bg-accent-950/40 dark:ring-accent-400/25">
+                  <div className="my-5 rounded-xl bg-accent-50/75 px-4 py-3.5 dark:bg-accent-950/35">
                     <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <span className="text-[11.5px] font-semibold tracking-[-0.01em] text-accent-700 dark:text-accent-300">
+                      <span className="text-[11.5px] font-medium tracking-[-0.01em] text-accent-700 dark:text-accent-300">
                         {activeClaim.clauseHeading}
                       </span>
-                      <span className="font-mono text-[10.5px] font-semibold tabular-nums text-accent-700 dark:text-accent-300">
+                      <span className="text-[11px] font-medium tabular-nums text-accent-700 dark:text-accent-300">
                         [{activeClaim.citation}]
                       </span>
                     </div>
-                    <p className="min-h-[9.6em] text-pretty text-[13.5px] leading-[1.6] text-zinc-900 sm:min-h-[6.4em] dark:text-zinc-100">
+                    <p className="min-h-[9.6em] text-pretty text-[13.5px] leading-[1.6] text-neutral-900 sm:min-h-[6.4em] dark:text-neutral-100">
                       {activeClaim.excerpt}
                     </p>
                   </div>

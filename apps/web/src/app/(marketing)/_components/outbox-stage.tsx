@@ -1,32 +1,30 @@
 "use client";
 
 import { useState } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  RiAddLine,
-  RiArrowRightLine,
-  RiArrowRightSLine,
-  RiFileCopyLine,
-  RiFilePdfLine,
-  RiFileTextLine,
-  RiFolder6Line,
-  RiFolderOpenLine,
-  RiPauseMiniFill,
-  RiPlayMiniFill,
-  RiRestartLine,
-  RiSearchLine,
-  RiSideBarFill,
-  RiThumbDownLine,
-  RiThumbUpLine,
-} from "@remixicon/react";
-import {
-  ArrowUp,
-  ChevronDown,
-  Folder,
-  Infinity as InfinityIcon,
-  Plus,
-  Square,
-} from "lucide-react";
-import { BoardAvatar, BoardButton, LogoIcon, cx, useThemeMode } from "@repo/ui";
+  Add01Icon,
+  ArrowDown01Icon,
+  ArrowRight01Icon,
+  ArrowRight02Icon,
+  ArrowUp02Icon,
+  Copy01Icon,
+  File01Icon,
+  Folder01Icon,
+  Folder02Icon,
+  Infinity01Icon,
+  PauseIcon,
+  Pdf01Icon,
+  PlayIcon,
+  RefreshIcon,
+  Search01Icon,
+  StopIcon,
+  ThumbsDownIcon,
+  ThumbsUpIcon,
+} from "@hugeicons/core-free-icons";
+import { BoardButton, LogoIcon, cx, useThemeMode } from "@repo/ui";
+import { DitherAvatar } from "@/app/(dashboard)/_components/sidebar/dither-avatar";
+import { RoundedSidebarIcon } from "@/app/(dashboard)/_components/sidebar/rounded-sidebar-icon";
 import { panelSurfaceClassName } from "@/app/(dashboard)/_components/panel";
 import {
   MatchScoreBadge,
@@ -182,20 +180,20 @@ async function script(a: Act<SceneState>) {
 function StaticActionIcons() {
   return (
     <div
-      className="flex items-center gap-0.5 text-zinc-400 dark:text-zinc-500"
+      className="flex items-center gap-0.5 text-neutral-400 dark:text-neutral-500"
       aria-hidden="true"
     >
       <span className="flex size-6 items-center justify-center rounded-md">
-        <RiFileCopyLine className="size-3.5" />
+        <HugeiconsIcon icon={Copy01Icon} size={13} strokeWidth={1.7} />
       </span>
       <span className="flex size-6 items-center justify-center rounded-md">
-        <RiThumbUpLine className="size-3.5" />
+        <HugeiconsIcon icon={ThumbsUpIcon} size={13} strokeWidth={1.7} />
       </span>
       <span className="flex size-6 items-center justify-center rounded-md">
-        <RiThumbDownLine className="size-3.5" />
+        <HugeiconsIcon icon={ThumbsDownIcon} size={13} strokeWidth={1.7} />
       </span>
       <span className="flex size-6 items-center justify-center rounded-md">
-        <RiRestartLine className="size-3.5" />
+        <HugeiconsIcon icon={RefreshIcon} size={13} strokeWidth={1.7} />
       </span>
     </div>
   );
@@ -219,10 +217,10 @@ function InlineCitationBadge({
       data-hovered={hovered || undefined}
       data-active={active || undefined}
       className={cx(
-        "ob-cite-pill mx-0.5 inline-flex min-w-4 h-4 items-center justify-center rounded-md px-1 font-mono text-[10px] font-medium leading-none align-[0.08em] select-none transition-colors",
+        "ob-cite-pill mx-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 align-[0.08em] text-[10px] font-medium leading-none tabular-nums select-none transition-colors",
         active
-          ? "bg-accent-600 text-white ring-1 ring-accent-600 dark:bg-accent-500 dark:ring-accent-500"
-          : "bg-accent-50/90 text-accent-700 ring-1 ring-accent-200/80 dark:bg-accent-950/60 dark:text-accent-300 dark:ring-accent-800/60"
+          ? "bg-accent-600 text-white dark:bg-accent-500"
+          : "bg-accent-50/90 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300"
       )}
     >
       {citation}
@@ -233,94 +231,103 @@ function InlineCitationBadge({
 function StageSidebar() {
   return (
     <aside
-      className={cx(
-        "flex h-full w-56 shrink-0 select-none flex-col justify-between p-3 text-left",
-        panelSurfaceClassName
-      )}
+      className="flex h-full w-56 shrink-0 select-none flex-col justify-between px-2 py-2.5 text-left"
       inert
       aria-hidden="true"
     >
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <div className="inline-flex items-center gap-2 px-1 py-0.5">
-            <LogoIcon className="size-5.5 shrink-0" />
-            <span className="text-[14px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between px-1">
+          <div className="inline-flex items-center gap-2 py-0.5">
+            <LogoIcon className="size-[22px] shrink-0" />
+            <span className="text-[14.5px] font-semibold tracking-[-0.02em] text-neutral-900 dark:text-neutral-100">
               Outbox
             </span>
           </div>
-          <span className="text-zinc-400">
-            <RiSideBarFill className="size-4.5 -scale-x-100" />
+          <span className="flex size-7 items-center justify-center rounded-lg text-neutral-400 dark:text-neutral-500">
+            <RoundedSidebarIcon side="left" className="size-[18px]" />
           </span>
         </div>
 
-        <div className="flex h-8 items-center justify-between rounded-xl border border-zinc-200/80 bg-zinc-50/70 px-2.5 text-xs text-zinc-400 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-500">
+        <div className="flex h-8 items-center justify-between rounded-lg bg-black/[0.04] px-2.5 text-[12.5px] text-neutral-500 dark:bg-white/[0.05] dark:text-neutral-400">
           <span className="inline-flex items-center gap-1.5">
-            <RiSearchLine className="size-3.5" />
-            <span>Search chats</span>
+            <HugeiconsIcon icon={Search01Icon} size={14} strokeWidth={1.75} />
+            <span>Search</span>
           </span>
-          <kbd className="font-mono text-[10px] text-zinc-400/90">⌘L</kbd>
+          <span className="text-[11px] text-neutral-400 dark:text-neutral-500">
+            ⌘K
+          </span>
         </div>
 
         <div className="flex flex-col gap-0.5">
-          <div className="flex h-8 items-center gap-2 rounded-xl px-2 text-xs font-medium text-zinc-600 dark:text-zinc-300">
-            <RiAddLine className="size-4 text-zinc-400" />
-            <span>New Project</span>
+          <div className="flex h-[30px] items-center gap-2 rounded-lg px-2 text-[12.5px] font-medium text-neutral-600 dark:text-neutral-300">
+            <HugeiconsIcon
+              icon={Add01Icon}
+              size={15}
+              strokeWidth={1.65}
+              className="text-neutral-400 dark:text-neutral-500"
+            />
+            <span>New project</span>
           </div>
         </div>
 
-        <div className="flex flex-col gap-1 pt-0.5">
-          <span className="px-2 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+        <div className="flex flex-col gap-0.5 pt-1.5">
+          <span className="px-2 pb-0.5 text-[11.5px] font-medium text-neutral-500 dark:text-neutral-400">
             Projects
           </span>
 
           <div className="flex flex-col gap-0.5">
-            <div className="flex h-8 items-center gap-2 rounded-xl px-2 text-xs font-medium text-zinc-700 dark:text-zinc-200">
-              <RiFolderOpenLine className="size-4 shrink-0 text-zinc-500" />
+            <div className="flex h-[30px] items-center gap-2 rounded-lg px-2 text-[12.5px] font-medium text-neutral-800 dark:text-neutral-200">
+              <HugeiconsIcon
+                icon={Folder02Icon}
+                size={15}
+                strokeWidth={1.65}
+                className="shrink-0 text-neutral-500 dark:text-neutral-400"
+              />
               <span className="truncate">Research Docs</span>
             </div>
 
-            <div className="ml-3 flex flex-col gap-0.5 border-l border-zinc-200/80 pl-2 dark:border-zinc-800">
-              <div className="flex h-7 items-center justify-between rounded-lg bg-linear-to-b from-accent-500 to-accent-600 px-2 text-xs font-medium text-white shadow-nav-selected">
+            <div className="ml-3 flex flex-col gap-0.5 border-l border-black/[0.07] pl-2 dark:border-white/[0.08]">
+              <div className="flex h-[28px] items-center justify-between rounded-lg bg-linear-to-b from-accent-500 to-accent-600 px-2 text-[12px] font-medium text-white shadow-nav-selected">
                 <span className="truncate">Upload &amp; indexing</span>
-                <span className="shrink-0 pl-1 text-[10px] tabular-nums text-white/80">
+                <span className="shrink-0 pl-1 text-[10.5px] tabular-nums text-white/80">
                   2m
                 </span>
               </div>
-              <div className="flex h-7 items-center justify-between rounded-lg px-2 text-xs text-zinc-500 dark:text-zinc-400">
+              <div className="flex h-[28px] items-center justify-between rounded-lg px-2 text-[12px] text-neutral-600 dark:text-neutral-400">
                 <span className="truncate">Lease ownership</span>
-                <span className="shrink-0 pl-1 text-[10px] tabular-nums text-zinc-400">
+                <span className="shrink-0 pl-1 text-[10.5px] tabular-nums text-neutral-400 dark:text-neutral-500">
                   1h
                 </span>
               </div>
-              <div className="mt-0.5 flex h-7 items-center gap-1.5 rounded-lg px-2 text-[11px] text-zinc-500 dark:text-zinc-400">
-                <RiFilePdfLine className="size-3.5 shrink-0 text-rose-500" />
+              <div className="flex h-[28px] items-center gap-1.5 rounded-lg px-2 text-[11.5px] text-neutral-500 dark:text-neutral-400">
+                <HugeiconsIcon
+                  icon={Pdf01Icon}
+                  size={13}
+                  strokeWidth={1.7}
+                  className="shrink-0 text-neutral-400 dark:text-neutral-500"
+                />
                 <span className="truncate">3 PDFs indexed</span>
               </div>
             </div>
 
-            <div className="mt-0.5 flex h-8 items-center gap-2 rounded-xl px-2 text-xs font-medium text-zinc-600 dark:text-zinc-400">
-              <RiFolder6Line className="size-4 shrink-0 text-zinc-400" />
+            <div className="mt-0.5 flex h-[30px] items-center gap-2 rounded-lg px-2 text-[12.5px] font-medium text-neutral-600 dark:text-neutral-400">
+              <HugeiconsIcon
+                icon={Folder01Icon}
+                size={15}
+                strokeWidth={1.65}
+                className="shrink-0 text-neutral-400 dark:text-neutral-500"
+              />
               <span className="truncate">Compliance Audit</span>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5 rounded-xl bg-zinc-100/80 px-2.5 py-2 dark:bg-zinc-800/60">
-        <BoardAvatar
-          size="sm"
-          color="blue"
-          initials="JD"
-          className="bg-linear-to-b from-accent-500 to-accent-600 text-[11px] font-semibold text-white"
-        />
-        <div className="flex min-w-0 flex-col leading-tight">
-          <span className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
-            John Doe
-          </span>
-          <span className="truncate text-[10.5px] text-zinc-500 dark:text-zinc-400">
-            Engineering
-          </span>
-        </div>
+      <div className="flex items-center gap-2 rounded-lg px-2 py-1.5">
+        <DitherAvatar seed="alex@outbox.local" size={22} />
+        <span className="truncate text-[12.5px] font-medium text-neutral-800 dark:text-neutral-200">
+          Alex
+        </span>
       </div>
     </aside>
   );
@@ -348,25 +355,25 @@ function StageComposer({
         data-cursor="ibeam"
         data-stage-focused={state.focused || undefined}
         className={cx(
-          "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center border border-zinc-200/70 bg-white/95 shadow-[0_2px_8px_rgba(0,0,0,0.04),0_12px_24px_-8px_rgba(0,0,0,0.06)] transition-[box-shadow,border-radius,padding] duration-150 ease-out dark:border-zinc-800/80 dark:bg-zinc-900/95 dark:shadow-[0_4px_20px_rgba(0,0,0,0.4)]",
+          "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center border border-black/[0.08] bg-white transition-[border-color,border-radius,padding] duration-150 ease-out dark:border-white/[0.1] dark:bg-transparent",
           multiline
             ? "gap-y-2 rounded-2xl p-2 sm:p-2.5"
             : "gap-x-1.5 rounded-[28px] p-1.5"
         )}
       >
-        <span className="grid size-8 place-items-center rounded-full bg-zinc-100/90 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
-          <Plus className="size-4" />
+        <span className="grid size-7 place-items-center rounded-full text-neutral-500 dark:text-neutral-400">
+          <HugeiconsIcon icon={Add01Icon} size={15} strokeWidth={1.8} />
         </span>
         <span
           className={cx(
-            "truncate text-sm text-zinc-900 dark:text-zinc-100",
+            "truncate text-[13.5px] text-neutral-900 dark:text-neutral-100",
             multiline
               ? "col-span-3 row-start-1 px-2 py-1 leading-relaxed"
               : "px-1 leading-snug"
           )}
         >
           {state.draft || (
-            <span className="text-zinc-400 dark:text-zinc-500">
+            <span className="text-neutral-400 dark:text-neutral-500">
               <span className="ob-wide-placeholder">
                 Ask questions about your project PDFs…
               </span>
@@ -375,8 +382,14 @@ function StageComposer({
           )}
         </span>
         <span className="col-start-3 flex items-center gap-1.5">
-          <span className="flex items-center gap-1 px-2.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">
-            Gemini 2.5 <ChevronDown className="size-3 text-zinc-400" />
+          <span className="flex items-center gap-1 px-2 text-xs font-medium text-neutral-600 dark:text-neutral-300">
+            Gemini 2.5{" "}
+            <HugeiconsIcon
+              icon={ArrowDown01Icon}
+              size={12}
+              strokeWidth={1.8}
+              className="text-neutral-400"
+            />
           </span>
           <BoardButton
             data-target="send"
@@ -387,23 +400,40 @@ function StageComposer({
             disabled={!busy && !state.draft}
             iconOnly
             aria-label={busy ? "Stop generation" : "Send message"}
-            className="size-8 rounded-full"
+            className="size-7 rounded-full"
           >
             {busy ? (
-              <Square className="size-3 fill-current" />
+              <HugeiconsIcon icon={StopIcon} size={11} fill="currentColor" />
             ) : (
-              <ArrowUp className="size-4" strokeWidth={2.2} />
+              <HugeiconsIcon icon={ArrowUp02Icon} size={15} strokeWidth={2} />
             )}
           </BoardButton>
         </span>
       </div>
-      <div className="mt-2 flex items-center justify-between px-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+      <div className="mt-2 flex items-center justify-between px-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
         <span className="flex items-center gap-1.5">
-          <Folder className="size-3.5 text-zinc-400" /> Research Docs
-          <ChevronDown className="size-3 text-zinc-400" />
+          <HugeiconsIcon
+            icon={Folder01Icon}
+            size={13.5}
+            strokeWidth={1.7}
+            className="text-neutral-400"
+          />{" "}
+          Research Docs
+          <HugeiconsIcon
+            icon={ArrowDown01Icon}
+            size={12}
+            strokeWidth={1.8}
+            className="text-neutral-400"
+          />
         </span>
         <span className="flex items-center gap-1.5">
-          <InfinityIcon className="size-3.5 text-zinc-400" /> Chat
+          <HugeiconsIcon
+            icon={Infinity01Icon}
+            size={13.5}
+            strokeWidth={1.7}
+            className="text-neutral-400"
+          />{" "}
+          Chat
         </span>
       </div>
     </>
@@ -427,8 +457,8 @@ function Scene({
   return (
     <div
       className={cx(
-        "ob-shell flex h-full w-full gap-2 overflow-hidden rounded-3xl border border-zinc-200/80 bg-zinc-100/80 p-2 text-left",
-        "dark:border-zinc-800/80 dark:bg-zinc-950/90"
+        "ob-shell flex h-full w-full gap-2 overflow-hidden rounded-[22px] border border-black/[0.07] bg-[#f5f5f4] p-2 text-left",
+        "dark:border-white/[0.07] dark:bg-[#0a0a0a]"
       )}
     >
       {!isCompact && <StageSidebar />}
@@ -441,22 +471,30 @@ function Scene({
       >
         <header className="flex h-11 shrink-0 select-none items-center justify-between gap-2 px-4 text-xs">
           <div
-            className="flex min-w-0 items-center gap-1.5 text-zinc-500 dark:text-zinc-400"
+            className="flex min-w-0 items-center gap-1.5 text-neutral-500 dark:text-neutral-400"
             inert
           >
             {!isCompact && (
               <span className="ob-project-path flex min-w-0 items-center gap-1.5">
-                <span className="flex items-center gap-1.5 truncate font-medium text-zinc-600 dark:text-zinc-300">
-                  <RiFolderOpenLine className="size-3.5 shrink-0 text-zinc-400" />
+                <span className="flex items-center gap-1.5 truncate font-medium text-neutral-600 dark:text-neutral-300">
+                  <HugeiconsIcon
+                    icon={Folder02Icon}
+                    size={14}
+                    strokeWidth={1.7}
+                    className="shrink-0 text-neutral-400"
+                  />
                   <span className="truncate">Research Docs</span>
                 </span>
-                <RiArrowRightSLine
-                  className="size-3.5 shrink-0 text-zinc-400"
+                <HugeiconsIcon
+                  icon={ArrowRight01Icon}
+                  size={13}
+                  strokeWidth={1.7}
+                  className="shrink-0 text-neutral-400"
                   aria-hidden="true"
                 />
               </span>
             )}
-            <span className="truncate font-medium text-zinc-900 dark:text-zinc-100">
+            <span className="truncate font-medium text-neutral-900 dark:text-neutral-100">
               Upload &amp; indexing
             </span>
           </div>
@@ -471,15 +509,23 @@ function Scene({
                     ? "Play product walkthrough"
                     : "Pause product walkthrough"
                 }
-                className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-zinc-400 transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-zinc-100 hover:text-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 active:scale-95 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-neutral-400 transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-black/[0.045] hover:text-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 active:scale-95 dark:hover:bg-white/[0.06] dark:hover:text-neutral-200"
               >
                 {paused ? (
-                  <RiPlayMiniFill
-                    className="size-4 translate-x-[0.5px]"
+                  <HugeiconsIcon
+                    icon={PlayIcon}
+                    size={13}
+                    fill="currentColor"
+                    className="translate-x-[0.5px]"
                     aria-hidden="true"
                   />
                 ) : (
-                  <RiPauseMiniFill className="size-4" aria-hidden="true" />
+                  <HugeiconsIcon
+                    icon={PauseIcon}
+                    size={13}
+                    fill="currentColor"
+                    aria-hidden="true"
+                  />
                 )}
               </button>
             )}
@@ -496,24 +542,23 @@ function Scene({
               <Collapse open={!isCompact || !state.sent}>
                 <div className="flex flex-col gap-3">
                   <div className="flex justify-end">
-                    <div className="max-w-[85%] rounded-3xl bg-zinc-100/90 px-4 py-2 text-[13.5px] leading-relaxed text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
+                    <div className="max-w-[85%] rounded-[18px] bg-black/[0.045] px-3.5 py-2 text-[13.5px] leading-relaxed text-neutral-900 dark:bg-white/[0.08] dark:text-neutral-100">
                       {Q1}
                     </div>
                   </div>
 
-                  <div className="w-full text-[13.5px] leading-relaxed text-zinc-800 dark:text-zinc-200">
+                  <div className="w-full text-[13.5px] leading-relaxed text-neutral-800 dark:text-neutral-200">
                     <p>
                       {A1_PREFIX}
                       <InlineCitationBadge citation={1} />.
                     </p>
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <div className="mt-2 flex flex-wrap items-center gap-3">
                       <SourcesTrigger
                         count={1}
                         open={false}
                         panelId="stage-turn-1-sources"
                         onToggle={noop}
                       />
-                      <span className="h-3.5 w-px bg-zinc-200 dark:bg-zinc-800" />
                       <StaticActionIcons />
                     </div>
                   </div>
@@ -524,14 +569,14 @@ function Scene({
                 <Collapse open={state.sent} reveal="drop" from="below">
                   <div className="flex flex-col gap-3">
                     <div className="flex justify-end">
-                      <div className="max-w-[85%] rounded-3xl bg-zinc-100/90 px-4 py-2 text-[13.5px] leading-relaxed text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
+                      <div className="max-w-[85%] rounded-[18px] bg-black/[0.045] px-3.5 py-2 text-[13.5px] leading-relaxed text-neutral-900 dark:bg-white/[0.08] dark:text-neutral-100">
                         {Q2}
                       </div>
                     </div>
 
-                    <div className="relative w-full text-[13.5px] leading-relaxed text-zinc-800 dark:text-zinc-200">
+                    <div className="relative w-full text-[13.5px] leading-relaxed text-neutral-800 dark:text-neutral-200">
                       {state.status === "routing" && (
-                        <div className="inline-flex items-center gap-2 py-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                        <div className="inline-flex items-center gap-2 py-1 text-xs font-medium text-neutral-500 dark:text-neutral-400">
                           <span className="inline-flex items-center gap-1">
                             <span className="size-1.5 animate-pulse rounded-full bg-accent-500" />
                             <span className="size-1.5 animate-pulse rounded-full bg-accent-500 [animation-delay:200ms]" />
@@ -562,47 +607,54 @@ function Scene({
 
                             <div
                               className={cx(
-                                "ob-cite-popover absolute bottom-full left-0 z-20 mb-2 w-72 rounded-xl border border-zinc-200/80 bg-white p-3 text-xs shadow-lg",
-                                "dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                                "ob-cite-popover absolute bottom-full left-0 z-20 mb-2 w-72 rounded-xl border border-black/[0.07] bg-white p-3 text-xs shadow-[0_8px_24px_-6px_rgb(0_0_0/0.12)]",
+                                "dark:border-white/[0.08] dark:bg-[#1b1b1b] dark:text-neutral-200"
                               )}
                               data-open={state.hoveredCite === 1}
                             >
                               <div className="flex items-start gap-2">
-                                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-                                  <RiFileTextLine className="size-3.5" />
+                                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md bg-black/[0.045] text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300">
+                                  <HugeiconsIcon
+                                    icon={File01Icon}
+                                    size={12}
+                                    strokeWidth={1.7}
+                                  />
                                 </span>
                                 <div className="min-w-0 flex-1">
-                                  <p className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                                  <p className="truncate text-xs font-medium text-neutral-900 dark:text-neutral-100">
                                     architecture-spec.pdf
                                   </p>
-                                  <div className="mt-1 flex items-center gap-1.5 text-[10px] text-zinc-500 dark:text-zinc-400">
-                                    <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-medium dark:bg-zinc-800">
+                                  <div className="mt-1 flex items-center gap-1.5 text-[10.5px] tabular-nums text-neutral-500 dark:text-neutral-400">
+                                    <span className="rounded bg-black/[0.045] px-1.5 py-0.5 font-medium dark:bg-white/[0.07]">
                                       Chunk 4
                                     </span>
-                                    <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-medium dark:bg-zinc-800">
+                                    <span className="rounded bg-black/[0.045] px-1.5 py-0.5 font-medium dark:bg-white/[0.07]">
                                       p. 4
                                     </span>
                                     <MatchScoreBadge score={0.92} />
                                   </div>
                                 </div>
                               </div>
-                              <div className="mt-2 flex items-center justify-between border-t border-zinc-100 pt-2 text-[11px] font-medium text-accent-600 dark:border-zinc-800 dark:text-accent-400">
+                              <div className="mt-2 flex items-center justify-between pt-1.5 text-[11px] font-medium text-accent-600 dark:text-accent-400">
                                 <span>View in sources</span>
-                                <RiArrowRightLine className="size-3.5" />
+                                <HugeiconsIcon
+                                  icon={ArrowRight02Icon}
+                                  size={13}
+                                  strokeWidth={1.8}
+                                />
                               </div>
                             </div>
                           </div>
 
                           {state.sources && (
                             <div className="ob-fade-in">
-                              <div className="mt-2 flex flex-wrap items-center gap-2">
+                              <div className="mt-2 flex flex-wrap items-center gap-3">
                                 <SourcesTrigger
                                   count={TURN2_SOURCES.length}
                                   open={state.drawerOpen}
                                   panelId="stage-turn-2-sources"
                                   onToggle={noop}
                                 />
-                                <span className="h-3.5 w-px bg-zinc-200 dark:bg-zinc-800" />
                                 <StaticActionIcons />
                               </div>
 

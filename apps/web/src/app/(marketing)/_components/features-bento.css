@@ -1,20 +1,20 @@
 .fb-bento {
   --fb-pad: 24px;
   --fb-gap: 14px;
-  --fb-tile: #f5f5f7;
-  --fb-ink: #1d1d1f;
-  --fb-ink-2: #6e6e73;
-  --fb-ring: rgb(0 0 0 / 0.055);
+  --fb-tile: #f5f5f4;
+  --fb-ink: #171717;
+  --fb-ink-2: #737373;
+  --fb-ring: rgb(0 0 0 / 0.06);
 
   container-type: inline-size;
   -webkit-font-smoothing: antialiased;
 }
 
 .fb-bento[data-theme="dark"] {
-  --fb-tile: #14161b;
-  --fb-ink: #f4f4f5;
-  --fb-ink-2: #a1a1aa;
-  --fb-ring: rgb(255 255 255 / 0.08);
+  --fb-tile: #141414;
+  --fb-ink: #f5f5f5;
+  --fb-ink-2: #a3a3a3;
+  --fb-ring: rgb(255 255 255 / 0.07);
 }
 
 .fb-grid {
@@ -70,13 +70,13 @@
 }
 
 .fb-tile[data-dark] {
-  background: #161618;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  background: #141414;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
 }
 
 .fb-bento[data-theme="dark"] .fb-tile[data-dark] {
-  background: #1b2130;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  background: #1a1a1a;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
 }
 
 /* Run-in page copy inside each tile */
@@ -207,7 +207,7 @@
   gap: 8px;
   border-radius: 8px;
   border: 1px solid rgb(255 255 255 / 0.07);
-  background: #20232b;
+  background: #212121;
   padding: 6px 10px;
 }
 

@@ -78,7 +78,7 @@ export function Header({
         isFloatingBar && "pt-3",
         !overlay &&
           scrolled &&
-          "border-border bg-white/90 backdrop-blur-md supports-backdrop-filter:bg-white/80 dark:bg-zinc-950/90 dark:supports-backdrop-filter:bg-zinc-950/80",
+          "border-border bg-white/90 backdrop-blur-md supports-backdrop-filter:bg-white/80 dark:bg-[#0a0a0a]/90 dark:supports-backdrop-filter:bg-[#0a0a0a]/80",
         className
       )}
       {...props}
@@ -88,7 +88,7 @@ export function Header({
           "mx-auto flex w-full items-center justify-between border border-transparent transition-[max-width,height,padding,background-color,border-radius,box-shadow] duration-250 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none",
           overlay && "pointer-events-auto",
           isFloatingBar
-            ? "h-11 max-w-3xl gap-4 rounded-xl bg-white/86 px-2.5 shadow-[0_0_0_1px_oklch(0_0_0/0.07),0_8px_24px_-4px_oklch(0_0_0/0.08),0_2px_6px_-1px_oklch(0_0_0/0.04)] backdrop-blur-xl supports-backdrop-filter:bg-white/78 sm:px-3 dark:bg-zinc-900/86 dark:shadow-[0_0_0_1px_oklch(1_0_0/0.11),0_10px_28px_-4px_oklch(0_0_0/0.45),0_2px_6px_-1px_oklch(0_0_0/0.25)] dark:supports-backdrop-filter:bg-zinc-900/78"
+            ? "h-11 max-w-3xl gap-4 rounded-xl bg-white/88 px-2.5 shadow-[0_0_0_1px_oklch(0_0_0/0.07),0_8px_24px_-4px_oklch(0_0_0/0.08),0_2px_6px_-1px_oklch(0_0_0/0.04)] backdrop-blur-xl supports-backdrop-filter:bg-white/80 sm:px-3 dark:bg-[#141414]/88 dark:shadow-[0_0_0_1px_oklch(1_0_0/0.1),0_10px_28px_-4px_oklch(0_0_0/0.5),0_2px_6px_-1px_oklch(0_0_0/0.3)] dark:supports-backdrop-filter:bg-[#141414]/80"
             : "h-14 max-w-265 rounded-none px-4 sm:px-6"
         )}
       >
@@ -134,8 +134,8 @@ export function Header({
               className={cn(
                 "h-8 rounded-lg px-2.5 text-[13.5px] font-medium transition-colors duration-150 ease-out",
                 isOverSky
-                  ? "text-[#1d1d1f]/85 hover:bg-black/6 hover:text-[#1d1d1f] dark:text-white/90 dark:hover:bg-white/12 dark:hover:text-white"
-                  : "text-zinc-600 hover:bg-accent-50 hover:text-accent-600 dark:text-zinc-300 dark:hover:bg-accent-950/60 dark:hover:text-accent-300"
+                  ? "text-neutral-900/85 hover:bg-black/[0.06] hover:text-neutral-900 dark:text-white/90 dark:hover:bg-white/[0.12] dark:hover:text-white"
+                  : "text-neutral-600 hover:bg-black/[0.045] hover:text-neutral-900 dark:text-neutral-300 dark:hover:bg-white/[0.06] dark:hover:text-neutral-100"
               )}
               render={<Link href={link.href} />}
               nativeButton={false}

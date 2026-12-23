@@ -8,13 +8,14 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  RiCheckLine,
-  RiCloseLine,
-  RiFilePdfLine,
-  RiLockLine,
-  RiShieldCheckLine,
-} from "@remixicon/react";
+  Cancel01Icon,
+  LockPasswordIcon,
+  Pdf01Icon,
+  Shield01Icon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
 import { cx, useThemeMode } from "@repo/ui";
 import { panelSurfaceClassName } from "@/app/(dashboard)/_components/panel";
 import { MatchScoreBadge } from "@/app/(dashboard)/_components/sources-drawer";
@@ -143,14 +144,14 @@ function ArchitectureScene({
               panelSurfaceClassName
             )}
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-500 dark:bg-rose-950/50 dark:text-rose-400">
-              <RiFilePdfLine className="size-4" />
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-black/[0.04] text-neutral-500 dark:bg-white/[0.07] dark:text-neutral-400">
+              <HugeiconsIcon icon={Pdf01Icon} size={15} strokeWidth={1.7} />
             </span>
             <div className="min-w-0">
-              <p className="text-[12.5px] font-medium text-zinc-900 dark:text-zinc-100">
+              <p className="text-[12.5px] font-medium text-neutral-900 dark:text-neutral-100">
                 contract-2026.pdf
               </p>
-              <p className="text-[11px] tabular-nums text-zinc-400 dark:text-zinc-500">
+              <p className="text-[11px] tabular-nums text-neutral-400 dark:text-neutral-500">
                 2.4 MB · upload
               </p>
             </div>
@@ -166,10 +167,10 @@ function ArchitectureScene({
               )}
             >
               <div className="min-w-0">
-                <p className="font-mono text-[11px] font-medium text-zinc-900 dark:text-zinc-100">
+                <p className="font-mono text-[11px] font-medium text-neutral-900 dark:text-neutral-100">
                   documents
                 </p>
-                <p className="text-[10.5px] text-zinc-400 dark:text-zinc-500">
+                <p className="text-[10.5px] text-neutral-400 dark:text-neutral-500">
                   <States
                     value={settled ? "done" : "pending"}
                     align="start"
@@ -197,10 +198,10 @@ function ArchitectureScene({
               )}
             >
               <div className="min-w-0">
-                <p className="font-mono text-[11px] font-medium text-zinc-900 dark:text-zinc-100">
+                <p className="font-mono text-[11px] font-medium text-neutral-900 dark:text-neutral-100">
                   outbox_events
                 </p>
-                <p className="text-[10.5px] text-zinc-400 dark:text-zinc-500">
+                <p className="text-[10.5px] text-neutral-400 dark:text-neutral-500">
                   <States
                     value={settled ? "done" : "pending"}
                     align="start"
@@ -268,22 +269,26 @@ function ArchitectureScene({
             )}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-zinc-900 dark:text-zinc-100">
+              <span className="inline-flex items-center gap-2 text-[12.5px] font-medium text-neutral-900 dark:text-neutral-100">
                 <span className="flex size-6 items-center justify-center rounded-md bg-accent-50 text-accent-600 dark:bg-accent-950/60 dark:text-accent-400">
-                  <RiLockLine className="size-3.5" />
+                  <HugeiconsIcon
+                    icon={LockPasswordIcon}
+                    size={13}
+                    strokeWidth={1.8}
+                  />
                 </span>
                 <span>Worker A · Active lease</span>
               </span>
               <span
                 className={cx(
-                  "inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-colors duration-200",
+                  "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-medium transition-colors duration-200",
                   settled
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                    : "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300"
+                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                    : "bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300"
                 )}
               >
                 {settled ? (
-                  <RiCheckLine className="size-3" />
+                  <HugeiconsIcon icon={Tick02Icon} size={12} strokeWidth={2} />
                 ) : (
                   <span className="size-1.5 animate-pulse rounded-full bg-blue-500" />
                 )}
@@ -297,9 +302,9 @@ function ArchitectureScene({
               </span>
             </div>
 
-            <div className="mt-2.5 flex items-center justify-between rounded-lg bg-zinc-50 px-2.5 py-1.5 font-mono text-[10.5px] text-zinc-500 dark:bg-zinc-800/70 dark:text-zinc-400">
+            <div className="mt-2.5 flex items-center justify-between rounded-lg bg-black/[0.035] px-2.5 py-1.5 text-[11px] tabular-nums text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-400">
               <span>token: 8f4c…e91a</span>
-              <span className="text-zinc-700 dark:text-zinc-200">
+              <span className="text-neutral-700 dark:text-neutral-200">
                 <States
                   value={settled ? "done" : "writing"}
                   align="end"
@@ -320,18 +325,18 @@ function ArchitectureScene({
             )}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="min-w-0 text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
+              <span className="min-w-0 text-[12px] font-medium text-neutral-500 dark:text-neutral-400">
                 Stale Worker B · Timed-out lease
               </span>
               <span
                 className={cx(
-                  "inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium transition-colors",
+                  "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-medium transition-colors",
                   settled
                     ? "bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300"
-                    : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
+                    : "bg-black/[0.045] text-neutral-500 dark:bg-white/[0.07] dark:text-neutral-400"
                 )}
               >
-                <RiCloseLine className="size-3" />
+                <HugeiconsIcon icon={Cancel01Icon} size={11} strokeWidth={2} />
                 <States
                   value={settled ? "blocked" : "queued"}
                   states={{
@@ -361,7 +366,7 @@ function ArchitectureScene({
           <div
             data-target="arch-query"
             className={cx(
-              "arch-card-enter inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-medium text-zinc-900 dark:text-zinc-100",
+              "arch-card-enter inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-medium text-neutral-900 dark:text-neutral-100",
               panelSurfaceClassName
             )}
           >
@@ -377,9 +382,13 @@ function ArchitectureScene({
               settled && "ring-1 ring-accent-500/20"
             )}
           >
-            <div className="flex items-center justify-between text-[10.5px] font-medium text-zinc-400 dark:text-zinc-500">
+            <div className="flex items-center justify-between text-[10.5px] font-medium text-neutral-400 dark:text-neutral-500">
               <span className="inline-flex items-center gap-1 font-mono text-accent-600 dark:text-accent-400">
-                <RiShieldCheckLine className="size-3.5" />
+                <HugeiconsIcon
+                  icon={Shield01Icon}
+                  size={13}
+                  strokeWidth={1.8}
+                />
                 <span>&lt;retrieved_context&gt;</span>
               </span>
               <span>768d HNSW</span>
@@ -387,11 +396,11 @@ function ArchitectureScene({
 
             <div
               className={cx(
-                "flex items-center justify-between gap-2 rounded-lg bg-zinc-50 px-2.5 py-2 text-xs transition-opacity duration-300 dark:bg-zinc-800/70",
+                "flex items-center justify-between gap-2 rounded-lg bg-black/[0.035] px-2.5 py-2 text-xs transition-opacity duration-300 dark:bg-white/[0.06]",
                 settled ? "opacity-100" : "opacity-55"
               )}
             >
-              <span className="truncate font-medium text-zinc-800 dark:text-zinc-200">
+              <span className="truncate font-medium text-neutral-800 dark:text-neutral-200">
                 lease-spec.pdf · p. 4
               </span>
               <MatchScoreBadge score={0.94} />
@@ -399,11 +408,11 @@ function ArchitectureScene({
 
             <div
               className={cx(
-                "flex items-center justify-between gap-2 rounded-lg bg-zinc-50 px-2.5 py-2 text-xs transition-opacity duration-300 dark:bg-zinc-800/70",
+                "flex items-center justify-between gap-2 rounded-lg bg-black/[0.035] px-2.5 py-2 text-xs transition-opacity duration-300 dark:bg-white/[0.06]",
                 settled ? "opacity-100" : "opacity-45"
               )}
             >
-              <span className="truncate font-medium text-zinc-800 dark:text-zinc-200">
+              <span className="truncate font-medium text-neutral-800 dark:text-neutral-200">
                 worker-guide.pdf · p. 9
               </span>
               <MatchScoreBadge score={0.89} />
@@ -436,7 +445,7 @@ function ArchitectureScene({
       <div className="relative z-10 flex w-full max-w-101 flex-col gap-6">
         <div
           className={cx(
-            "arch-card-enter p-4 text-[13px] leading-relaxed text-zinc-800 dark:text-zinc-200",
+            "arch-card-enter p-4 text-[13px] leading-relaxed text-neutral-800 dark:text-neutral-200",
             panelSurfaceClassName
           )}
         >
@@ -444,10 +453,10 @@ function ArchitectureScene({
           <span
             data-target="arch-cite-badge"
             className={cx(
-              "mx-1 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-md px-1 font-mono text-[10px] font-semibold transition-colors duration-200",
+              "mx-1 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-md px-1 text-[10px] font-medium tabular-nums transition-colors duration-200",
               settled
                 ? "bg-accent-600 text-white"
-                : "bg-accent-50 text-accent-700 ring-1 ring-accent-200 dark:bg-accent-950/60 dark:text-accent-300"
+                : "bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300"
             )}
           >
             1
@@ -460,26 +469,26 @@ function ArchitectureScene({
           className={cx(
             "arch-card-enter flex items-center justify-between gap-2.5 p-3.5 transition-all duration-300",
             panelSurfaceClassName,
-            settled && "ring-2 ring-accent-500/75"
+            settled && "ring-1 ring-accent-500/60"
           )}
         >
           <div className="flex min-w-0 items-center gap-2">
             <span
               className={cx(
-                "shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold transition-colors",
+                "shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium tabular-nums transition-colors",
                 settled
                   ? "bg-accent-600 text-white"
-                  : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
+                  : "bg-black/[0.045] text-neutral-600 dark:bg-white/[0.08] dark:text-neutral-300"
               )}
             >
               [1]
             </span>
-            <span className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
+            <span className="truncate text-xs font-medium text-neutral-900 dark:text-neutral-100">
               lease-spec.pdf
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+            <span className="rounded bg-black/[0.045] px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-neutral-500 dark:bg-white/[0.08] dark:text-neutral-400">
               p. 4
             </span>
             <MatchScoreBadge score={0.94} />
@@ -598,17 +607,17 @@ export function ArchitectureSection() {
       ref={sectionRef}
       id="about"
       aria-labelledby="about-heading"
-      className="bg-white py-16 sm:py-24 dark:bg-zinc-950"
+      className="bg-white py-16 sm:py-24 dark:bg-[#0a0a0a]"
     >
       <div className="mx-auto w-full max-w-265 px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
           <h2
             id="about-heading"
-            className="text-balance font-medium tracking-[-0.03em] leading-[1.12] text-[clamp(1.625rem,1.1rem+1.8vw,2.375rem)] text-[#1d1d1f] dark:text-zinc-50"
+            className="text-balance font-medium tracking-[-0.03em] leading-[1.12] text-[clamp(1.625rem,1.1rem+1.8vw,2.375rem)] text-neutral-900 dark:text-neutral-50"
           >
             How every file stays traceable.
           </h2>
-          <p className="mx-auto mt-3.5 max-w-[50ch] text-pretty text-[15px] leading-[1.58] text-[#6e6e73] sm:text-[16.5px] dark:text-zinc-400">
+          <p className="mx-auto mt-3.5 max-w-[50ch] text-pretty text-[15px] leading-[1.58] text-neutral-500 sm:text-[16.5px] dark:text-neutral-400">
             Four stages take a PDF from database commit to an answer cited back
             to its exact page.
           </p>
@@ -620,12 +629,12 @@ export function ArchitectureSection() {
             role="tablist"
             aria-label="Architecture stages"
             onFocus={() => setUserInteracted(true)}
-            className="relative inline-grid grid-cols-2 gap-1 rounded-2xl bg-[#f5f5f7] p-1 ring-1 ring-black/6 sm:inline-flex sm:items-center sm:rounded-full dark:bg-[#14161b] dark:ring-white/8"
+            className="relative inline-grid grid-cols-2 gap-1 rounded-2xl bg-[#f5f5f4] p-1 sm:inline-flex sm:items-center sm:rounded-full dark:bg-[#141414]"
           >
             {thumbStyle && (
               <span
                 aria-hidden="true"
-                className="arch-pill-thumb pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.08),0_0_0_1px_rgb(0_0_0/0.04)] dark:bg-zinc-800 dark:shadow-[0_1px_3px_rgb(0_0_0/0.35),0_0_0_1px_rgb(255_255_255/0.08)]"
+                className="arch-pill-thumb pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.06)] dark:bg-[#242424]"
                 style={{
                   transform: `translateX(${thumbStyle.left}px)`,
                   width: thumbStyle.width,
@@ -653,8 +662,8 @@ export function ArchitectureSection() {
                     "relative z-10 cursor-pointer whitespace-nowrap rounded-xl px-4 py-1.5 text-xs font-medium transition-colors duration-150 sm:rounded-full sm:px-4.5 sm:text-[13px]",
                     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
                     isSelected
-                      ? "bg-white text-[#1d1d1f] shadow-[0_1px_3px_rgb(0_0_0/0.08),0_0_0_1px_rgb(0_0_0/0.04)] sm:bg-transparent sm:shadow-none dark:bg-zinc-800 dark:text-zinc-50 dark:sm:bg-transparent dark:sm:shadow-none"
-                      : "text-[#6e6e73] hover:text-[#1d1d1f] dark:text-zinc-400 dark:hover:text-zinc-100"
+                      ? "bg-white text-neutral-900 shadow-[0_1px_2px_rgb(0_0_0/0.06)] sm:bg-transparent sm:shadow-none dark:bg-[#242424] dark:text-neutral-50 dark:sm:bg-transparent dark:sm:shadow-none"
+                      : "text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
                   )}
                 >
                   {stage.tab}
@@ -671,27 +680,27 @@ export function ArchitectureSection() {
           tabIndex={0}
           onFocus={() => setUserInteracted(true)}
           data-theme={theme}
-          className="mt-5 overflow-hidden rounded-[22px] bg-[#f5f5f7] ring-1 ring-black/5.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 dark:bg-[#14161b] dark:ring-white/8"
+          className="mt-5 overflow-hidden rounded-[22px] border border-black/[0.06] bg-[#f5f5f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 dark:border-white/[0.07] dark:bg-[#141414]"
         >
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,390px)_minmax(0,1fr)]">
             <div className="flex flex-col justify-between p-6 sm:p-9">
               <div key={currentStage.id} className="arch-copy-enter">
-                <span className="font-mono text-[11px] font-medium text-zinc-400 tabular-nums dark:text-zinc-500">
+                <span className="text-[11.5px] font-medium tabular-nums text-neutral-400 dark:text-neutral-500">
                   {currentStage.step}
                 </span>
-                <h3 className="mt-2.5 text-balance text-[22px] font-semibold tracking-tight leading-[1.18] text-[#1d1d1f] sm:text-[25px] dark:text-zinc-50">
+                <h3 className="mt-2.5 text-balance text-[22px] font-medium tracking-[-0.025em] leading-[1.18] text-neutral-900 sm:text-[25px] dark:text-neutral-50">
                   {currentStage.headline}
                 </h3>
-                <p className="mt-3 text-pretty text-[14.5px] leading-[1.6] text-[#6e6e73] sm:text-[15px] dark:text-zinc-400">
+                <p className="mt-3 text-pretty text-[14.5px] leading-[1.6] text-neutral-500 sm:text-[15px] dark:text-neutral-400">
                   {currentStage.copy}
                 </p>
               </div>
 
-              <div className="mt-7 flex flex-wrap items-center justify-between gap-2 border-t border-black/6 pt-4 text-xs dark:border-white/8">
-                <span className="font-medium text-[#1d1d1f] dark:text-zinc-200">
+              <div className="mt-7 flex flex-wrap items-center justify-between gap-2 border-t border-black/[0.06] pt-4 text-xs dark:border-white/[0.07]">
+                <span className="font-medium text-neutral-900 dark:text-neutral-200">
                   {currentStage.detailLeft}
                 </span>
-                <span className="font-mono text-[11px] text-[#6e6e73] dark:text-zinc-400">
+                <span className="text-[11.5px] tabular-nums text-neutral-500 dark:text-neutral-400">
                   {currentStage.detailRight}
                 </span>
               </div>
@@ -699,7 +708,7 @@ export function ArchitectureSection() {
 
             <div
               ref={stageHostRef}
-              className="arch-diagram-bg relative min-w-0 border-t border-black/5 lg:border-t-0 lg:border-l dark:border-white/[0.07]"
+              className="arch-diagram-bg relative min-w-0 border-t border-black/[0.06] lg:border-t-0 lg:border-l dark:border-white/[0.07]"
             >
               <PictureStage<DiagramBeat>
                 key={activeIndex}

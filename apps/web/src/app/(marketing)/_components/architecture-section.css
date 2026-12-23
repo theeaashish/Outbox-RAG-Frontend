@@ -33,11 +33,11 @@
 }
 
 .arch-flow-line .ss-connector__dot {
-  stroke: #f5f5f7;
+  stroke: #f5f5f4;
 }
 
 [data-theme="dark"] .arch-flow-line .ss-connector__dot {
-  stroke: #14161b;
+  stroke: #141414;
 }
 
 .arch-copy-enter {
