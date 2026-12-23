@@ -40,11 +40,11 @@ export function DashboardAuthGuard({ children }: { children: ReactNode }) {
 
   if (auth.isError) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center gap-3 bg-zinc-100/70 p-4 text-center dark:bg-zinc-950">
-        <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+      <div className="dashboard-surface flex h-screen flex-col items-center justify-center gap-3 bg-[#f5f5f4] p-4 text-center dark:bg-[#0a0a0a]">
+        <p className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
           Failed to load workspace
         </p>
-        <p className="max-w-md text-xs text-zinc-500 dark:text-zinc-400">
+        <p className="max-w-md text-xs text-neutral-500 dark:text-neutral-400">
           {auth.error instanceof Error
             ? auth.error.message
             : "An error occurred while verifying your session."}
@@ -66,16 +66,16 @@ export function DashboardAuthGuard({ children }: { children: ReactNode }) {
     (auth.isAnonymous && auth.isFetching)
   ) {
     return (
-      <div className="flex h-screen items-center justify-center bg-zinc-100/70 text-sm text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
-        Loading workspace...
+      <div className="dashboard-surface flex h-screen items-center justify-center bg-[#f5f5f4] text-[13px] text-neutral-500 dark:bg-[#0a0a0a] dark:text-neutral-400">
+        Loading workspace…
       </div>
     );
   }
 
   if (auth.isAnonymous) {
     return (
-      <div className="flex h-screen items-center justify-center bg-zinc-100/70 text-sm text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
-        Redirecting to login...
+      <div className="dashboard-surface flex h-screen items-center justify-center bg-[#f5f5f4] text-[13px] text-neutral-500 dark:bg-[#0a0a0a] dark:text-neutral-400">
+        Redirecting to login…
       </div>
     );
   }

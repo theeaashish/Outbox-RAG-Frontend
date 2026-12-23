@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo } from "react";
-import { ArrowDown } from "lucide-react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowDown02Icon } from "@hugeicons/core-free-icons";
 import {
   mapPageRows,
   type CursorPageSlot,
@@ -290,19 +291,19 @@ function ChatSurface({
       {pagination?.loadingOlder && (
         <div
           role="status"
-          className="pointer-events-none absolute top-2 z-10 self-center rounded-full bg-white px-3 py-1 text-xs text-zinc-600 shadow-sm dark:bg-zinc-900 dark:text-zinc-300"
+          className="pointer-events-none absolute top-2 z-10 self-center rounded-full bg-neutral-100 px-3 py-1 text-xs text-neutral-600 dark:bg-[#222222] dark:text-neutral-300"
         >
           Loading older messages…
         </div>
       )}
       {isLoadingHistory ? (
         <div
-          className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-3 px-4 py-8"
+          className="mx-auto flex w-full max-w-[660px] flex-1 flex-col justify-center gap-3 px-4 py-8"
           aria-label="Loading conversation"
         >
-          <div className="ml-auto h-9 w-56 animate-pulse rounded-3xl bg-zinc-100 dark:bg-zinc-800/70" />
-          <div className="h-4 w-3/4 animate-pulse rounded bg-zinc-100 dark:bg-zinc-800/70" />
-          <div className="h-4 w-1/2 animate-pulse rounded bg-zinc-100 dark:bg-zinc-800/70" />
+          <div className="ml-auto h-9 w-56 animate-pulse rounded-2xl bg-neutral-100 dark:bg-[#222222]" />
+          <div className="h-4 w-3/4 animate-pulse rounded bg-neutral-100 dark:bg-[#222222]" />
+          <div className="h-4 w-1/2 animate-pulse rounded bg-neutral-100 dark:bg-[#222222]" />
         </div>
       ) : (
         <ConversationTranscript
@@ -325,15 +326,20 @@ function ChatSurface({
             <button
               type="button"
               onClick={scrollToBottom}
-              className="pointer-events-auto flex size-8 items-center justify-center rounded-full border border-zinc-200/80 bg-white/95 text-zinc-600 shadow-md backdrop-blur-sm transition-all hover:bg-white hover:text-zinc-900 hover:scale-105 active:scale-95 dark:border-zinc-700/80 dark:bg-zinc-800/95 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+              className="pointer-events-auto flex size-8 cursor-pointer items-center justify-center rounded-full border border-black/[0.08] bg-white text-neutral-600 shadow-xs transition-colors hover:bg-neutral-50 hover:text-neutral-950 dark:border-white/[0.1] dark:bg-[#1f1f1f] dark:text-neutral-300 dark:hover:bg-[#262626] dark:hover:text-neutral-50"
               aria-label="Scroll to bottom"
             >
-              <ArrowDown className="size-4" />
+              <HugeiconsIcon
+                icon={ArrowDown02Icon}
+                size={15}
+                strokeWidth={1.8}
+                aria-hidden
+              />
             </button>
           </div>
         )}
 
-        <div className="mx-auto w-full max-w-2xl">{composerElement}</div>
+        <div className="mx-auto w-full max-w-[660px]">{composerElement}</div>
       </div>
     </div>
   );

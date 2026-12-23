@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { cn, Popover, PopoverContent, PopoverTrigger } from "@repo/ui";
 import { EFFORT_LEVELS, type Model } from "./constants";
 import type { ChatModelOption } from "./types";
@@ -95,19 +96,22 @@ export function ModelMenu({
             title={triggerTitle}
             aria-label={`Model: ${selectedModel?.label ?? model}`}
             className={cn(
-              "inline-flex h-8 cursor-pointer items-center rounded-full px-2.5 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60 disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 dark:focus-visible:ring-accent-400/60",
+              "inline-flex h-7 cursor-pointer items-center rounded-full px-2 text-xs font-medium text-neutral-500 transition-colors hover:bg-black/[0.05] hover:text-neutral-900 focus:outline-none focus-visible:ring-1 focus-visible:ring-neutral-400/60 disabled:cursor-not-allowed disabled:opacity-45 dark:text-neutral-400 dark:hover:bg-white/[0.07] dark:hover:text-neutral-100",
               isOpen &&
-                "bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
+                "bg-black/[0.05] text-neutral-900 dark:bg-white/[0.07] dark:text-neutral-100"
             )}
           />
         }
       >
         <span className="inline-flex items-center gap-1">
-          <span className="max-w-48 truncate">{displayLabel}</span>
-          <ChevronDown
+          <span className="max-w-44 truncate">{displayLabel}</span>
+          <HugeiconsIcon
+            icon={ArrowDown01Icon}
+            size={13}
+            strokeWidth={1.75}
             aria-hidden="true"
             className={cn(
-              "size-3 text-zinc-400 transition-transform duration-200 dark:text-zinc-500",
+              "text-neutral-400 transition-transform duration-200 dark:text-neutral-500",
               isOpen && "rotate-180"
             )}
           />
@@ -117,10 +121,10 @@ export function ModelMenu({
       <PopoverContent
         side="top"
         align="end"
-        sideOffset={12}
+        sideOffset={10}
         className={cn(popoverSurfaceClassName, "w-72")}
       >
-        <p className={cn(menuHeadingClassName, "pt-2")}>Models</p>
+        <p className={cn(menuHeadingClassName, "pt-1.5")}>Models</p>
 
         <MenuRadioGroup
           label="Models"
@@ -135,24 +139,19 @@ export function ModelMenu({
           }}
         />
 
-        <MenuDivider className="my-2" />
+        <MenuDivider className="my-1.5" />
 
-        <div className="px-3 pb-3">
+        <div className="px-2.5 pb-2.5">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-xs text-zinc-500 dark:text-zinc-400">
+            <span className="text-xs text-neutral-500 dark:text-neutral-400">
               Effort
             </span>
-            <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
+            <span className="text-xs font-medium text-neutral-900 dark:text-neutral-100">
               {EFFORT_LEVELS[safeEffort]}
-              {effortSelectorDisabled && (
-                <span className="ml-1 text-[10px] font-normal text-zinc-400">
-                  (Unavailable)
-                </span>
-              )}
             </span>
           </div>
 
-          <div className="mt-2 flex items-center justify-between text-xs text-zinc-400">
+          <div className="mt-2 flex items-center justify-between text-[11px] text-neutral-400">
             <span>Faster</span>
             <span>Smarter</span>
           </div>

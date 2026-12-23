@@ -122,8 +122,8 @@ export function MenuRadioGroup<T extends string>({
             }}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
-              "flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left text-sm text-zinc-900 transition-colors hover:bg-zinc-100 focus:outline-none focus-visible:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-zinc-400/70 disabled:pointer-events-none disabled:opacity-50 dark:text-zinc-100 dark:hover:bg-zinc-800/70 dark:focus-visible:bg-zinc-800/70 dark:focus-visible:ring-zinc-500/70",
-              selected && "bg-zinc-100 font-medium dark:bg-zinc-800/80"
+              "flex w-full cursor-pointer items-center justify-between rounded-[10px] px-2.5 py-2 text-left text-[13px] text-neutral-900 transition-colors hover:bg-black/[0.045] focus:outline-none focus-visible:bg-black/[0.045] focus-visible:ring-1 focus-visible:ring-neutral-400/50 disabled:pointer-events-none disabled:opacity-45 dark:text-neutral-100 dark:hover:bg-white/[0.06] dark:focus-visible:bg-white/[0.06]",
+              selected && "bg-black/[0.06] font-medium dark:bg-white/[0.08]"
             )}
           >
             <div className="flex min-w-0 flex-col gap-0.5 pr-2">
@@ -131,7 +131,7 @@ export function MenuRadioGroup<T extends string>({
                 {option.label}
               </span>
               {option.description ? (
-                <span className="truncate text-xs font-normal text-zinc-400 dark:text-zinc-500">
+                <span className="truncate text-xs font-normal text-neutral-500 dark:text-neutral-400">
                   {option.description}
                 </span>
               ) : null}

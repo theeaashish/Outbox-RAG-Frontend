@@ -1,4 +1,10 @@
-import { ArrowUp, Loader2, Mic, Square } from "lucide-react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  ArrowUp02Icon,
+  Loading03Icon,
+  Mic01Icon,
+  StopIcon,
+} from "@hugeicons/core-free-icons";
 import { BoardButton } from "@repo/ui";
 import { ModelMenu } from "./model-menu";
 import type { Model } from "./constants";
@@ -40,7 +46,7 @@ export function ComposerActions({
   const isBusy = isGenerating || isCancelling;
 
   return (
-    <div className="flex shrink-0 items-center gap-1.5">
+    <div className="flex shrink-0 items-center gap-1">
       <ModelMenu
         model={model}
         effort={effort}
@@ -53,18 +59,20 @@ export function ComposerActions({
       />
 
       {onVoiceClick && (
-        <BoardButton
+        <button
           type="button"
-          variant="ghost"
-          size="small"
-          iconOnly
           disabled={disabled || isBusy}
           onClick={onVoiceClick}
           aria-label="Voice input"
-          className="rounded-full text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+          className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-black/[0.05] hover:text-neutral-900 focus:outline-none focus-visible:ring-1 focus-visible:ring-neutral-400/60 disabled:pointer-events-none disabled:opacity-45 dark:text-neutral-400 dark:hover:bg-white/[0.07] dark:hover:text-neutral-100"
         >
-          <Mic className="size-4" />
-        </BoardButton>
+          <HugeiconsIcon
+            icon={Mic01Icon}
+            size={15}
+            strokeWidth={1.7}
+            aria-hidden
+          />
+        </button>
       )}
 
       <BoardButton
@@ -82,14 +90,30 @@ export function ComposerActions({
               ? "Stop generation"
               : "Send message"
         }
-        className="size-8 rounded-full"
+        className="size-7 rounded-full"
       >
         {isCancelling ? (
-          <Loader2 className="size-3.5 animate-spin" />
+          <HugeiconsIcon
+            icon={Loading03Icon}
+            size={14}
+            strokeWidth={1.9}
+            className="animate-spin"
+            aria-hidden
+          />
         ) : isGenerating ? (
-          <Square className="size-3 fill-current" />
+          <HugeiconsIcon
+            icon={StopIcon}
+            size={11}
+            fill="currentColor"
+            aria-hidden
+          />
         ) : (
-          <ArrowUp className="size-4" strokeWidth={2.2} />
+          <HugeiconsIcon
+            icon={ArrowUp02Icon}
+            size={15}
+            strokeWidth={2}
+            aria-hidden
+          />
         )}
       </BoardButton>
     </div>

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
-import { RiArrowRightSLine, RiMenuLine } from "@remixicon/react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowRight01Icon, Menu01Icon } from "@hugeicons/core-free-icons";
 import { cx } from "@repo/ui";
 import { useDashboardShell } from "./dashboard-shell";
 
@@ -14,7 +15,7 @@ export interface BreadcrumbItem {
 }
 
 const actionButtonClassName =
-  "flex size-7 cursor-pointer items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200";
+  "flex size-7 cursor-pointer items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-black/[0.05] hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.07] dark:hover:text-neutral-100";
 
 export function HeaderAction({
   label,
@@ -58,7 +59,7 @@ export function DashboardHeader({
   return (
     <header
       className={cx(
-        "flex min-h-12 w-full shrink-0 select-none items-center justify-between gap-2 px-4 text-xs",
+        "flex min-h-11 w-full shrink-0 select-none items-center justify-between gap-2 px-4 text-[13px]",
         className
       )}
     >
@@ -68,31 +69,39 @@ export function DashboardHeader({
             type="button"
             onClick={handleOpenMobileMenu}
             aria-label="Open sidebar"
-            className="flex size-8 shrink-0 cursor-pointer items-center justify-center text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100 md:hidden"
+            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-neutral-600 hover:bg-black/[0.05] hover:text-neutral-900 dark:text-neutral-300 dark:hover:bg-white/[0.07] dark:hover:text-neutral-100 md:hidden"
           >
-            <RiMenuLine className="size-4.5" aria-hidden />
+            <HugeiconsIcon
+              icon={Menu01Icon}
+              size={18}
+              strokeWidth={1.65}
+              aria-hidden
+            />
           </button>
         )}
 
         <nav
           aria-label="Breadcrumb"
-          className="flex min-w-0 items-center gap-1.5 text-zinc-500 dark:text-zinc-400"
+          className="flex min-w-0 items-center gap-1.5 text-neutral-500 dark:text-neutral-400"
         >
           {items.map((item, index) => (
             <Fragment key={`${index}-${item.label}`}>
               {index > 0 && (
-                <RiArrowRightSLine
-                  className="size-3.5 shrink-0 text-zinc-400 rtl:rotate-180"
+                <HugeiconsIcon
+                  icon={ArrowRight01Icon}
+                  size={13}
+                  strokeWidth={1.7}
+                  className="shrink-0 text-neutral-400 dark:text-neutral-500 rtl:rotate-180"
                   aria-hidden
                 />
               )}
               <span
                 aria-current={item.current ? "page" : undefined}
                 className={cx(
-                  "flex min-w-0 items-center gap-1.5 truncate font-medium",
+                  "flex min-w-0 items-center gap-1.5 truncate",
                   item.current
-                    ? "text-zinc-900 dark:text-zinc-100"
-                    : "text-zinc-700 dark:text-zinc-300"
+                    ? "font-medium text-neutral-900 dark:text-neutral-100"
+                    : "font-normal text-neutral-600 dark:text-neutral-400"
                 )}
               >
                 {item.icon && (
@@ -104,7 +113,7 @@ export function DashboardHeader({
                   <Link
                     href={item.href}
                     title={item.label}
-                    className="truncate underline-offset-4 hover:underline"
+                    className="truncate transition-colors hover:text-neutral-900 dark:hover:text-neutral-100"
                   >
                     {item.label}
                   </Link>

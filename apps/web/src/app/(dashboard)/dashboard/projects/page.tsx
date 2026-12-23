@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
-import { RiAddLine, RiArrowRightSLine } from "@remixicon/react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Add01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { Button, cx } from "@repo/ui";
 import { documentListOptions } from "@/features/documents";
 import { useProjects } from "@/features/projects";
@@ -90,20 +91,25 @@ export default function ProjectsPage() {
         className="md:hidden"
       />
       <LibraryPage>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-4 @lg:mt-5">
-          <h1 className="text-2xl font-semibold tracking-tight">Projects</h1>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-4 @lg:mt-3">
+          <h1 className="text-[22px] font-medium tracking-[-0.025em] text-neutral-900 dark:text-neutral-100">
+            Projects
+          </h1>
           <Button
             nativeButton={false}
+            size="lg"
             render={<Link href={newProjectPath} />}
-            className="px-2.5"
+            className="h-[30px] gap-1.5 rounded-lg px-3 text-[13px]"
           >
-            <RiAddLine data-icon="inline-start" aria-hidden />
-            Create project
+            <HugeiconsIcon
+              icon={Add01Icon}
+              size={14}
+              strokeWidth={1.9}
+              aria-hidden
+            />
+            <span>Create project</span>
           </Button>
         </div>
-        <p className={cx("mt-2 text-[13px]", muted)}>
-          Open a project to manage its PDFs and pick up a conversation.
-        </p>
         {isLoading ? (
           <div className="mt-9 space-y-10">
             <ProjectCardsSkeleton count={4} grid={grid} />
@@ -127,11 +133,17 @@ export default function ProjectsPage() {
             </p>
             <Button
               nativeButton={false}
+              size="lg"
               render={<Link href={newProjectPath} />}
-              className="mt-1 px-2.5"
+              className="mt-1 h-[30px] gap-1.5 rounded-lg px-3 text-[13px]"
             >
-              <RiAddLine data-icon="inline-start" aria-hidden />
-              Create project
+              <HugeiconsIcon
+                icon={Add01Icon}
+                size={14}
+                strokeWidth={1.9}
+                aria-hidden
+              />
+              <span>Create project</span>
             </Button>
           </div>
         ) : (
@@ -172,8 +184,8 @@ export default function ProjectsPage() {
                 <ul
                   className={
                     grid
-                      ? "grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3 @6xl:grid-cols-4"
-                      : "divide-y divide-zinc-100 dark:divide-zinc-800"
+                      ? "grid grid-cols-[repeat(auto-fill,minmax(min(100%,15.5rem),1fr))] gap-2.5 @6xl:grid-cols-4"
+                      : "divide-y divide-black/[0.05] dark:divide-white/[0.06]"
                   }
                 >
                   {visible.map((project, i) => {
@@ -183,16 +195,17 @@ export default function ProjectsPage() {
                         <Link
                           href={projectPath(project.id)}
                           className={cx(
-                            "group flex min-h-18 items-center gap-3 rounded-xl p-3 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800",
-                            grid &&
-                              "border border-zinc-200/80 hover:border-zinc-300 dark:border-zinc-700 dark:hover:border-zinc-600"
+                            "group flex min-h-17 items-center gap-3 rounded-[12px] p-3 transition-colors",
+                            grid
+                              ? "bg-black/[0.025] hover:bg-black/[0.05] dark:bg-white/[0.035] dark:hover:bg-white/[0.06]"
+                              : "hover:bg-black/[0.035] dark:hover:bg-white/[0.045]"
                           )}
                         >
                           <Folder />
-                          <span className="flex min-w-0 flex-1 flex-col gap-1">
+                          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                             <span
                               title={project.name}
-                              className="truncate text-sm font-medium"
+                              className="truncate text-[13.5px] font-medium text-neutral-900 dark:text-neutral-100"
                             >
                               {project.name}
                             </span>
@@ -204,12 +217,13 @@ export default function ProjectsPage() {
                                 : count === 1
                                   ? "1 PDF"
                                   : count + " PDFs"}
-                              {project.description &&
-                                " · " + project.description}
                             </span>
                           </span>
-                          <RiArrowRightSLine
-                            className="size-4 shrink-0 text-zinc-400 transition-colors group-hover:text-zinc-800 rtl:rotate-180 dark:group-hover:text-white"
+                          <HugeiconsIcon
+                            icon={ArrowRight01Icon}
+                            size={15}
+                            strokeWidth={1.7}
+                            className="shrink-0 text-neutral-400 transition-colors group-hover:text-neutral-900 rtl:rotate-180 dark:group-hover:text-neutral-100"
                             aria-hidden
                           />
                         </Link>

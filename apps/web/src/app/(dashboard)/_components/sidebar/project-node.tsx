@@ -2,14 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  RiAddLine,
-  RiArrowRightUpLine,
-  RiDeleteBinLine,
-  RiFolder6Line,
-  RiFolderOpenLine,
-  RiMoreFill,
-} from "@remixicon/react";
+  Add01Icon,
+  ArrowUpRight01Icon,
+  Delete02Icon,
+  Folder01Icon,
+  FolderOpenIcon,
+  MoreHorizontalIcon,
+} from "@hugeicons/core-free-icons";
+import { RiDeleteBinLine } from "@remixicon/react";
 import {
   ActionDialog,
   DropdownMenu,
@@ -51,10 +53,10 @@ function SessionRow({
         onClick={onNavigate}
         aria-current={selected ? "page" : undefined}
         className={cx(
-          "flex h-7 w-full cursor-pointer items-center justify-between rounded-lg px-2 text-start text-xs outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring/35",
+          "flex h-[28px] w-full cursor-pointer items-center justify-between rounded-[7px] px-2 text-start text-[12.5px] outline-none transition-colors focus-visible:ring-1 focus-visible:ring-border-focus-ring",
           selected
             ? "bg-linear-to-b from-accent-500 to-accent-600 font-medium text-white shadow-nav-selected"
-            : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800/40 dark:hover:text-zinc-200"
+            : "text-neutral-600 hover:bg-black/[0.04] hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-white/[0.05] dark:hover:text-neutral-100"
         )}
       >
         <span
@@ -65,8 +67,10 @@ function SessionRow({
         </span>
         <span
           className={cx(
-            "min-w-5 shrink-0 text-end text-[10px] tabular-nums max-md:opacity-0 transition-opacity duration-150 group-focus-within/chat:opacity-0 group-hover/chat:opacity-0",
-            selected ? "font-medium text-white/80" : "text-zinc-400"
+            "min-w-5 shrink-0 text-end text-[11px] tabular-nums transition-opacity duration-150 max-md:opacity-0 group-focus-within/chat:opacity-0 group-hover/chat:opacity-0",
+            selected
+              ? "font-medium text-white/80"
+              : "text-neutral-400 dark:text-neutral-500"
           )}
         >
           {session.time}
@@ -81,23 +85,37 @@ function SessionRow({
                 type="button"
                 aria-label={`Options for ${session.title}`}
                 className={cx(
-                  "flex size-5 cursor-pointer items-center justify-center rounded transition-colors",
+                  "flex size-5 cursor-pointer items-center justify-center rounded-md transition-colors",
                   selected
-                    ? "text-white/80 hover:bg-white/20 hover:text-white"
-                    : "text-zinc-400 hover:bg-zinc-200/80 hover:text-zinc-700 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
+                    ? "text-white/85 hover:bg-white/20 hover:text-white"
+                    : "text-neutral-500 hover:bg-black/[0.07] hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.1] dark:hover:text-neutral-100"
                 )}
               >
-                <RiMoreFill className="size-3.5" aria-hidden />
+                <HugeiconsIcon
+                  icon={MoreHorizontalIcon}
+                  size={14}
+                  strokeWidth={1.7}
+                  aria-hidden
+                />
               </button>
             }
           />
-          <DropdownMenuContent align="end" side="right" className="min-w-32">
+          <DropdownMenuContent
+            align="end"
+            side="right"
+            className="min-w-34 rounded-xl border border-black/[0.08] bg-white p-1 shadow-lg dark:border-white/[0.08] dark:bg-[#1a1a1a]"
+          >
             <DropdownMenuItem
               variant="destructive"
               onClick={() => onDelete(session.id)}
-              className="cursor-pointer gap-2 text-xs text-red-600 focus:bg-red-50 focus:text-red-700 dark:focus:bg-red-950/50 dark:focus:text-red-400"
+              className="cursor-pointer gap-2 rounded-lg text-xs text-rose-600 focus:bg-rose-500/[0.08] focus:text-rose-700 dark:text-rose-400 dark:focus:bg-rose-500/[0.14] dark:focus:text-rose-300"
             >
-              <RiDeleteBinLine className="size-3.5" aria-hidden />
+              <HugeiconsIcon
+                icon={Delete02Icon}
+                size={14}
+                strokeWidth={1.65}
+                aria-hidden
+              />
               <span>Delete chat</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -138,7 +156,7 @@ export function ProjectNode({
   const sessions = project.sessions ?? [];
   const expanded = query ? sessions.length > 0 : Boolean(project.expanded);
 
-  const FolderIcon = expanded ? RiFolderOpenLine : RiFolder6Line;
+  const folderIcon = expanded ? FolderOpenIcon : Folder01Icon;
 
   const handleDelete = async () => {
     if (!onDeleteProject) return;
@@ -174,12 +192,17 @@ export function ProjectNode({
             title={project.name}
             aria-label={project.name}
             className={cx(
-              "flex size-9 items-center justify-center rounded-lg text-zinc-500 outline-none transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:ring-1 focus-visible:ring-ring/35 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100",
+              "flex size-8.5 items-center justify-center rounded-[8px] text-neutral-500 outline-none transition-colors hover:bg-black/[0.045] hover:text-neutral-950 focus-visible:ring-1 focus-visible:ring-neutral-400/50 dark:text-neutral-400 dark:hover:bg-white/[0.06] dark:hover:text-neutral-50",
               selected &&
-                "bg-zinc-200/60 text-zinc-950 dark:bg-zinc-800 dark:text-zinc-50"
+                "bg-black/[0.065] text-neutral-950 dark:bg-white/[0.085] dark:text-neutral-50"
             )}
           >
-            <FolderIcon className="size-4 shrink-0" aria-hidden />
+            <HugeiconsIcon
+              icon={folderIcon}
+              size={15}
+              strokeWidth={1.65}
+              aria-hidden
+            />
           </Link>
         ) : (
           <button
@@ -188,18 +211,21 @@ export function ProjectNode({
             aria-expanded={expanded}
             title={project.name}
             className={cx(
-              "flex h-8 w-full cursor-pointer items-center gap-2 rounded-lg ps-2 pe-2 text-start text-xs font-medium outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring/35 group-focus-within/project:pe-17 group-hover/project:pe-17 max-md:pe-17",
+              "flex h-[30px] w-full cursor-pointer items-center gap-2 rounded-[8px] ps-2 pe-2 text-start text-[13px] outline-none transition-colors focus-visible:ring-1 focus-visible:ring-neutral-400/50 group-focus-within/project:pe-17 group-hover/project:pe-17 max-md:pe-17",
               selected
-                ? "bg-zinc-200/60 text-zinc-950 dark:bg-zinc-800/80 dark:text-zinc-50"
-                : "text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100"
+                ? "bg-black/[0.06] font-medium text-neutral-950 dark:bg-white/[0.08] dark:text-neutral-50"
+                : "font-normal text-neutral-700 hover:bg-black/[0.04] hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-white/[0.055] dark:hover:text-neutral-50"
             )}
           >
-            <FolderIcon
+            <HugeiconsIcon
+              icon={folderIcon}
+              size={15}
+              strokeWidth={1.65}
               className={cx(
-                "size-4 shrink-0",
+                "shrink-0",
                 selected || expanded
-                  ? "text-zinc-700 dark:text-zinc-200"
-                  : "text-zinc-500 dark:text-zinc-400"
+                  ? "text-neutral-800 dark:text-neutral-200"
+                  : "text-neutral-500 dark:text-neutral-400"
               )}
               aria-hidden
             />
@@ -214,18 +240,28 @@ export function ProjectNode({
               onClick={onNavigateSession}
               aria-label={`Open ${project.name}`}
               title="Open project"
-              className="flex size-5 items-center justify-center rounded text-zinc-400 transition-colors hover:bg-zinc-200/80 hover:text-zinc-700 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
+              className="flex size-5 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-black/[0.06] hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.08] dark:hover:text-neutral-100"
             >
-              <RiArrowRightUpLine className="size-3.5" aria-hidden />
+              <HugeiconsIcon
+                icon={ArrowUpRight01Icon}
+                size={13}
+                strokeWidth={1.7}
+                aria-hidden
+              />
             </Link>
             <button
               type="button"
               aria-label={`New chat in ${project.name}`}
               title="New chat"
               onClick={() => onNewChat(project.id)}
-              className="flex size-5 cursor-pointer items-center justify-center rounded text-zinc-400 transition-colors hover:bg-zinc-200/80 hover:text-zinc-700 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
+              className="flex size-5 cursor-pointer items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-black/[0.06] hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.08] dark:hover:text-neutral-100"
             >
-              <RiAddLine className="size-3.5" aria-hidden />
+              <HugeiconsIcon
+                icon={Add01Icon}
+                size={13}
+                strokeWidth={1.75}
+                aria-hidden
+              />
             </button>
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -233,32 +269,47 @@ export function ProjectNode({
                   <button
                     type="button"
                     aria-label={`Options for ${project.name}`}
-                    className="flex size-5 cursor-pointer items-center justify-center rounded text-zinc-400 transition-colors hover:bg-zinc-200/80 hover:text-zinc-700 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
+                    className="flex size-5 cursor-pointer items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-black/[0.06] hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.08] dark:hover:text-neutral-100"
                   >
-                    <RiMoreFill className="size-3.5" aria-hidden />
+                    <HugeiconsIcon
+                      icon={MoreHorizontalIcon}
+                      size={14}
+                      strokeWidth={1.7}
+                      aria-hidden
+                    />
                   </button>
                 }
               />
               <DropdownMenuContent
                 align="end"
                 side="right"
-                className="min-w-36"
+                className="min-w-36 rounded-xl border border-black/[0.08] bg-white p-1 shadow-lg dark:border-white/[0.08] dark:bg-[#1a1a1a]"
               >
                 <DropdownMenuItem
                   onClick={onNavigateSession}
                   render={<Link href={href} />}
-                  className="cursor-pointer gap-2 text-xs text-zinc-700 focus:bg-zinc-100 dark:text-zinc-300 dark:focus:bg-zinc-800"
+                  className="cursor-pointer gap-2 rounded-lg text-xs text-neutral-700 focus:bg-black/[0.05] dark:text-neutral-300 dark:focus:bg-white/[0.07]"
                 >
-                  <RiFolderOpenLine className="size-3.5" aria-hidden />
+                  <HugeiconsIcon
+                    icon={FolderOpenIcon}
+                    size={14}
+                    strokeWidth={1.65}
+                    aria-hidden
+                  />
                   <span>Open project</span>
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
+                <DropdownMenuSeparator className="my-1 bg-black/[0.06] dark:bg-white/[0.07]" />
                 <DropdownMenuItem
                   variant="destructive"
                   onClick={() => setDeleteDialogOpen(true)}
-                  className="cursor-pointer gap-2 text-xs text-red-600 focus:bg-red-50 focus:text-red-700 dark:focus:bg-red-950/50 dark:focus:text-red-400"
+                  className="cursor-pointer gap-2 rounded-lg text-xs text-rose-600 focus:bg-rose-500/[0.08] focus:text-rose-700 dark:text-rose-400 dark:focus:bg-rose-500/[0.14] dark:focus:text-rose-300"
                 >
-                  <RiDeleteBinLine className="size-3.5" aria-hidden />
+                  <HugeiconsIcon
+                    icon={Delete02Icon}
+                    size={14}
+                    strokeWidth={1.65}
+                    aria-hidden
+                  />
                   <span>Delete</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -276,7 +327,7 @@ export function ProjectNode({
         description={
           <>
             Are you sure you want to delete{" "}
-            <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+            <span className="font-semibold text-neutral-900 dark:text-neutral-100">
               {project.name}
             </span>
             ? This action cannot be undone and will permanently remove this
@@ -328,7 +379,7 @@ function SessionList({
   onDeleteSession,
 }: SessionListProps & { sessions: ChatSession[] }) {
   return (
-    <div className="ms-4 mt-0.5 flex flex-col gap-0.5 border-l border-zinc-200 ps-2 dark:border-zinc-800">
+    <div className="ms-3.5 mt-0.5 flex flex-col gap-0.5 border-s border-black/[0.06] ps-2 dark:border-white/[0.07]">
       {sessions.map((session) => (
         <SessionRow
           key={session.id}
@@ -363,7 +414,7 @@ function ProjectChats(props: SessionListProps) {
       <div
         role="status"
         aria-label={`Loading chats in ${project.name}`}
-        className="ms-4 mt-0.5 flex flex-col gap-1 border-l border-zinc-200 py-1 ps-2 dark:border-zinc-800"
+        className="ms-3.5 mt-0.5 flex flex-col gap-1 border-s border-black/[0.06] py-1 ps-2 dark:border-white/[0.07]"
       >
         <Skeleton className="h-5 w-4/5 rounded" />
         <Skeleton className="h-5 w-3/5 rounded" />
@@ -377,7 +428,7 @@ function ProjectChats(props: SessionListProps) {
       {chats.isError ? (
         <div
           role="alert"
-          className="ms-4 flex items-center justify-between gap-2 ps-3 text-xs text-rose-600"
+          className="ms-3.5 flex items-center justify-between gap-2 ps-3 text-xs text-rose-600 dark:text-rose-400"
         >
           Couldn’t load chats
           <button
@@ -391,17 +442,17 @@ function ProjectChats(props: SessionListProps) {
       ) : (
         !sessions.length &&
         !chats.hasMore && (
-          <p className="ms-4 mt-0.5 border-l border-zinc-200 py-1 ps-3 text-xs text-zinc-400 dark:border-zinc-800 dark:text-zinc-500">
+          <p className="ms-3.5 mt-0.5 border-s border-black/[0.06] py-1 ps-3 text-xs text-neutral-400 dark:border-white/[0.07] dark:text-neutral-500">
             No chats yet
           </p>
         )
       )}
       {(chats.hasMore || chats.canShowLess) && (
-        <div className="ms-4 flex flex-wrap gap-3 border-l border-zinc-200 ps-4 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+        <div className="ms-3.5 flex flex-wrap gap-3 border-s border-black/[0.06] ps-3 text-xs text-neutral-500 dark:border-white/[0.07] dark:text-neutral-400">
           {chats.hasMore && (
             <button
               type="button"
-              className="h-7 cursor-pointer hover:underline disabled:cursor-wait"
+              className="h-6.5 cursor-pointer hover:text-neutral-900 dark:hover:text-neutral-100 disabled:cursor-wait"
               disabled={chats.isFetching}
               onClick={chats.loadMore}
             >
@@ -415,7 +466,7 @@ function ProjectChats(props: SessionListProps) {
           {chats.canShowLess && (
             <button
               type="button"
-              className="h-7 cursor-pointer hover:underline"
+              className="h-6.5 cursor-pointer hover:text-neutral-900 dark:hover:text-neutral-100"
               disabled={chats.isFetching}
               onClick={chats.showLess}
             >

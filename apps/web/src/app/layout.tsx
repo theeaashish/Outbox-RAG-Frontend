@@ -6,7 +6,8 @@ import "./globals.css";
 import { Providers } from "./providers";
 
 const inter = Inter({
-  variable: "--font-sans",
+  variable: "--font-inter",
+  axes: ["opsz"],
   subsets: ["latin"],
 });
 
@@ -23,7 +24,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning className={inter.variable}>
-      <body className="font-sans antialiased min-h-screen bg-white dark:bg-zinc-950 text-foreground flex flex-col">
+      <body className="font-sans antialiased min-h-screen bg-white dark:bg-[#0a0a0a] text-foreground flex flex-col">
         <Providers>{children}</Providers>
       </body>
     </html>

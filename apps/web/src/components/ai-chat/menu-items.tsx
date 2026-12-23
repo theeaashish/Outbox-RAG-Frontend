@@ -22,14 +22,14 @@ export function MenuRow({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-zinc-100 focus-visible:bg-zinc-100 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 dark:hover:bg-zinc-800/70 dark:focus-visible:bg-zinc-800/70"
+      className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left transition-colors hover:bg-black/[0.045] focus-visible:bg-black/[0.045] focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 dark:hover:bg-white/[0.06] dark:focus-visible:bg-white/[0.06]"
     >
-      <span className="text-zinc-600 dark:text-zinc-300">{icon}</span>
-      <span className="shrink-0 text-sm font-medium text-zinc-900 dark:text-zinc-100">
+      <span className="text-neutral-600 dark:text-neutral-300">{icon}</span>
+      <span className="shrink-0 text-[13px] font-medium text-neutral-900 dark:text-neutral-100">
         {title}
       </span>
       {desc ? (
-        <span className="truncate text-xs font-normal text-zinc-500 dark:text-zinc-400">
+        <span className="truncate text-xs font-normal text-neutral-500 dark:text-neutral-400">
           {desc}
         </span>
       ) : null}
@@ -40,7 +40,10 @@ export function MenuRow({
 export function MenuDivider({ className }: { className?: string }) {
   return (
     <div
-      className={cn("mx-1 my-1.5 h-px bg-zinc-200 dark:bg-zinc-800", className)}
+      className={cn(
+        "mx-1.5 my-1.5 h-px bg-black/[0.06] dark:bg-white/[0.07]",
+        className
+      )}
     />
   );
 }

@@ -1,15 +1,14 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  RiCheckLine,
-  RiFileCopyLine,
-  RiRestartLine,
-  RiThumbDownFill,
-  RiThumbDownLine,
-  RiThumbUpFill,
-  RiThumbUpLine,
-} from "@remixicon/react";
+  Copy01Icon,
+  RefreshIcon,
+  ThumbsDownIcon,
+  ThumbsUpIcon,
+  Tick01Icon,
+} from "@hugeicons/core-free-icons";
 import { cx } from "@repo/ui";
 import { toast } from "sonner";
 
@@ -29,13 +28,13 @@ interface MessageActionsProps {
 }
 
 const ACTION_CLASS =
-  "flex size-6.5 cursor-pointer items-center justify-center rounded-md text-zinc-400 transition-colors duration-150 hover:bg-zinc-100 hover:text-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/80 active:scale-95 disabled:pointer-events-none disabled:opacity-40 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 dark:focus-visible:ring-zinc-500";
+  "flex size-6.5 cursor-pointer items-center justify-center rounded-md text-neutral-400 transition-colors duration-150 hover:bg-black/[0.05] hover:text-neutral-800 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-400/70 active:scale-95 disabled:pointer-events-none disabled:opacity-40 dark:text-neutral-500 dark:hover:bg-white/[0.07] dark:hover:text-neutral-200";
 
 const UP_SELECTED_CLASS =
-  "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400 dark:hover:bg-emerald-900/80 dark:hover:text-emerald-300";
+  "bg-emerald-500/[0.1] text-emerald-700 hover:bg-emerald-500/[0.16] hover:text-emerald-800 dark:bg-emerald-400/[0.14] dark:text-emerald-400";
 
 const DOWN_SELECTED_CLASS =
-  "bg-rose-50 text-rose-700 hover:bg-rose-100 hover:text-rose-800 dark:bg-rose-950/60 dark:text-rose-400 dark:hover:bg-rose-900/80 dark:hover:text-rose-300";
+  "bg-rose-500/[0.1] text-rose-700 hover:bg-rose-500/[0.16] hover:text-rose-800 dark:bg-rose-400/[0.14] dark:text-rose-400";
 
 export function MessageActions({
   content,
@@ -90,7 +89,7 @@ export function MessageActions({
       role="group"
       aria-label="Response actions"
       className={cx(
-        "flex items-center gap-0.5 animate-in fade-in duration-200 transition-opacity",
+        "flex items-center gap-0.5 transition-opacity duration-150",
         hideUntilHover &&
           "sm:opacity-0 sm:group-hover/turn:opacity-100 sm:group-focus-within/turn:opacity-100",
         className
@@ -108,15 +107,30 @@ export function MessageActions({
         }
       >
         {copied ? (
-          <RiCheckLine className="size-3.5" aria-hidden />
+          <HugeiconsIcon
+            icon={Tick01Icon}
+            size={14}
+            strokeWidth={1.8}
+            aria-hidden
+          />
         ) : (
-          <RiFileCopyLine className="size-3.5" aria-hidden />
+          <HugeiconsIcon
+            icon={Copy01Icon}
+            size={14}
+            strokeWidth={1.65}
+            aria-hidden
+          />
         )}
       </ActionButton>
 
       {onRetry ? (
         <ActionButton label="Ask again" onClick={onRetry}>
-          <RiRestartLine className="size-3.5" aria-hidden />
+          <HugeiconsIcon
+            icon={RefreshIcon}
+            size={14}
+            strokeWidth={1.65}
+            aria-hidden
+          />
         </ActionButton>
       ) : null}
 
@@ -127,11 +141,12 @@ export function MessageActions({
         onClick={() => selectRating("up")}
         className={selectedRating === "up" ? UP_SELECTED_CLASS : undefined}
       >
-        {selectedRating === "up" ? (
-          <RiThumbUpFill className="size-3.5" aria-hidden />
-        ) : (
-          <RiThumbUpLine className="size-3.5" aria-hidden />
-        )}
+        <HugeiconsIcon
+          icon={ThumbsUpIcon}
+          size={14}
+          strokeWidth={selectedRating === "up" ? 2 : 1.65}
+          aria-hidden
+        />
       </ActionButton>
 
       <ActionButton
@@ -141,11 +156,12 @@ export function MessageActions({
         onClick={() => selectRating("down")}
         className={selectedRating === "down" ? DOWN_SELECTED_CLASS : undefined}
       >
-        {selectedRating === "down" ? (
-          <RiThumbDownFill className="size-3.5" aria-hidden />
-        ) : (
-          <RiThumbDownLine className="size-3.5" aria-hidden />
-        )}
+        <HugeiconsIcon
+          icon={ThumbsDownIcon}
+          size={14}
+          strokeWidth={selectedRating === "down" ? 2 : 1.65}
+          aria-hidden
+        />
       </ActionButton>
     </div>
   );

@@ -19,7 +19,6 @@ export function MobileNav({
   links = navLinks,
   actions,
   showGuestActions = true,
-  overSky = false,
   className,
 }: MobileNavProps) {
   const [open, setOpen] = useState(false);
@@ -41,7 +40,7 @@ export function MobileNav({
   const defaultActions = (
     <>
       <Button
-        className="w-full rounded-lg border-zinc-200 bg-white text-xs font-medium text-zinc-900 shadow-xs hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+        className="w-full rounded-lg text-xs font-medium"
         variant="outline"
         render={
           <Link href="/login" prefetch={false} onClick={() => setOpen(false)} />
@@ -72,11 +71,7 @@ export function MobileNav({
         aria-controls="mobile-menu"
         aria-expanded={open}
         aria-label="Toggle navigation menu"
-        className={cn(
-          "md:hidden",
-          overSky &&
-            "border-black/12 bg-white/60 text-[#1d1d1f] backdrop-blur-sm hover:border-black/20 hover:bg-white/80 hover:text-[#1d1d1f] dark:border-white/25 dark:bg-white/10 dark:text-white dark:hover:border-white/40 dark:hover:bg-white/18 dark:hover:text-white"
-        )}
+        className="md:hidden"
         onClick={() => setOpen((prev) => !prev)}
         size="icon"
         variant="outline"

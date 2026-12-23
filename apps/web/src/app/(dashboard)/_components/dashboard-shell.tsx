@@ -44,8 +44,8 @@ export function DashboardShell({ children }: DashboardShellProps) {
 
   return (
     <DashboardShellContext.Provider value={contextValue}>
-      <div className="flex h-dvh w-full overflow-hidden bg-zinc-50 dark:bg-zinc-950 md:gap-2 md:p-2">
-        {/* Desktop floating sidebar */}
+      <div className="dashboard-surface flex h-dvh w-full overflow-hidden bg-[#f5f5f4] text-neutral-900 dark:bg-[#0a0a0a] dark:text-neutral-100 md:gap-2 md:p-2">
+        {/* Desktop compact sidebar */}
         <div className="hidden h-full md:flex">
           <DashboardSidebar />
         </div>
@@ -55,12 +55,11 @@ export function DashboardShell({ children }: DashboardShellProps) {
           onClose={closeMobileSidebar}
         />
 
-        {/* Main workspace container */}
+        {/* Main workspace container (concentric 14px radius + matching hairline) */}
         <main
           className={cx(
             "flex min-w-0 flex-1 flex-col overflow-hidden max-md:rounded-none max-md:border-0",
-            panelSurfaceClassName,
-            "rounded-xl shadow-none"
+            panelSurfaceClassName
           )}
         >
           {children}

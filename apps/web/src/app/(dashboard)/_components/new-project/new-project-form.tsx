@@ -3,9 +3,10 @@
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
-import { RiErrorWarningLine } from "@remixicon/react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { AlertCircleIcon } from "@hugeicons/core-free-icons";
 import { projectPath, projectsPath } from "@/app/(dashboard)/_lib/project-path";
-import { Button, Input, Label, Textarea, cx } from "@repo/ui";
+import { Input, Label, Textarea, Button, cx } from "@repo/ui";
 import { validateKbFiles, type SelectedFile } from "@/utils";
 import { KnowledgeBaseUploader } from "./knowledge-base-uploader";
 import {
@@ -306,10 +307,13 @@ export function NewProjectForm() {
         updateProjectError instanceof Error) && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-rose-200/80 bg-rose-50/70 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300"
+          className="flex items-start gap-2 rounded-[10px] bg-rose-500/[0.08] px-3 py-2 text-xs text-rose-700 dark:bg-rose-500/[0.12] dark:text-rose-300"
         >
-          <RiErrorWarningLine
-            className="mt-0.5 size-3.5 shrink-0"
+          <HugeiconsIcon
+            icon={AlertCircleIcon}
+            size={14}
+            strokeWidth={1.7}
+            className="mt-0.5 shrink-0"
             aria-hidden
           />
           <span className="min-w-0 wrap-anywhere">
@@ -322,12 +326,19 @@ export function NewProjectForm() {
         <Button
           type="button"
           variant="outline"
+          size="lg"
           onClick={close}
           disabled={isBusy}
+          className="h-[30px] rounded-lg px-3 text-[13px]"
         >
           {savedProject ? "Open project" : "Cancel"}
         </Button>
-        <Button type="submit" disabled={isSubmitting || isBusy}>
+        <Button
+          type="submit"
+          size="lg"
+          disabled={isSubmitting || isBusy}
+          className="h-[30px] rounded-lg px-3 text-[13px]"
+        >
           {isBusy
             ? createProjectPending
               ? "Creating project…"

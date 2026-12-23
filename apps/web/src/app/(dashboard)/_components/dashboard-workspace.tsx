@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { RiAddLine, RiDeleteBinLine, RiMoreFill } from "@remixicon/react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  Add01Icon,
+  Delete02Icon,
+  MoreHorizontalIcon,
+} from "@hugeicons/core-free-icons";
+import { RiDeleteBinLine } from "@remixicon/react";
 import {
   ActionDialog,
   DropdownMenu,
@@ -62,27 +68,45 @@ export function DashboardWorkspace({
                     type="button"
                     aria-label="More options"
                     title="More options"
-                    className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                    className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-black/[0.05] hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.07] dark:hover:text-neutral-100"
                   />
                 }
               >
-                <RiMoreFill className="size-4" aria-hidden />
+                <HugeiconsIcon
+                  icon={MoreHorizontalIcon}
+                  size={16}
+                  strokeWidth={1.7}
+                  aria-hidden
+                />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-40">
+              <DropdownMenuContent
+                align="end"
+                className="min-w-40 rounded-xl border border-black/[0.08] bg-white p-1 shadow-lg dark:border-white/[0.08] dark:bg-[#1a1a1a]"
+              >
                 <DropdownMenuItem
                   onClick={() => openNewChat(project.id)}
-                  className="cursor-pointer gap-2 text-xs text-zinc-700 focus:bg-zinc-100 dark:text-zinc-300 dark:focus:bg-zinc-800"
+                  className="cursor-pointer gap-2 rounded-lg text-xs text-neutral-700 focus:bg-black/[0.05] dark:text-neutral-300 dark:focus:bg-white/[0.07]"
                 >
-                  <RiAddLine className="size-3.5" aria-hidden />
+                  <HugeiconsIcon
+                    icon={Add01Icon}
+                    size={14}
+                    strokeWidth={1.7}
+                    aria-hidden
+                  />
                   <span>New chat</span>
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
+                <DropdownMenuSeparator className="my-1 bg-black/[0.06] dark:bg-white/[0.07]" />
                 <DropdownMenuItem
                   variant="destructive"
                   onClick={() => setDeleteDialogOpen(true)}
-                  className="cursor-pointer gap-2 text-xs text-red-600 focus:bg-red-50 focus:text-red-700 dark:focus:bg-red-950/50 dark:focus:text-red-400"
+                  className="cursor-pointer gap-2 rounded-lg text-xs text-rose-600 focus:bg-rose-500/[0.08] focus:text-rose-700 dark:text-rose-400 dark:focus:bg-rose-500/[0.14] dark:focus:text-rose-300"
                 >
-                  <RiDeleteBinLine className="size-3.5" aria-hidden />
+                  <HugeiconsIcon
+                    icon={Delete02Icon}
+                    size={14}
+                    strokeWidth={1.65}
+                    aria-hidden
+                  />
                   <span>Delete chat</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>

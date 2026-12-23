@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  RiArrowDownSLine,
-  RiFilePdf2Line,
-  RiLoader4Line,
-} from "@remixicon/react";
+  ArrowDown01Icon,
+  File01Icon,
+  Loading03Icon,
+} from "@hugeicons/core-free-icons";
 import { cx } from "@repo/ui";
 import type { Document, DocumentStatus } from "@/features/documents";
 import { formatFileSize } from "@/utils/file";
@@ -32,8 +33,11 @@ export function FileStatus({ status }: { status: DocumentStatus }) {
       )}
     >
       {busy ? (
-        <RiLoader4Line
-          className="size-3.5 motion-safe:animate-spin"
+        <HugeiconsIcon
+          icon={Loading03Icon}
+          size={13}
+          strokeWidth={1.8}
+          className="motion-safe:animate-spin"
           aria-hidden
         />
       ) : (
@@ -50,31 +54,31 @@ export function FileStatus({ status }: { status: DocumentStatus }) {
   );
 }
 
+/** Minimal symmetrical PDF sheet inspired by cloudflare.png (rule 6.1). */
 function PdfSheet() {
   return (
     <span
       aria-hidden
-      className="relative block h-17 w-13 drop-shadow-sm transition-transform duration-200 motion-safe:group-hover/file:-translate-y-1"
+      className="relative block h-16 w-12.5 transition-transform duration-200 motion-safe:group-hover/file:-translate-y-0.5"
     >
-      <svg
-        viewBox="0 0 52 68"
-        className="size-full fill-white stroke-zinc-300 dark:fill-zinc-200 dark:stroke-zinc-500"
-      >
-        <path d="M6 .5h32L51.5 14v48a5.5 5.5 0 0 1-5.5 5.5H6A5.5 5.5 0 0 1 .5 62V6A5.5 5.5 0 0 1 6 .5Z" />
+      <svg viewBox="0 0 50 64" fill="none" className="size-full">
         <path
-          className="fill-zinc-100 dark:fill-zinc-300"
-          d="M38 .5V10a4 4 0 0 0 4 4h9.5Z"
+          d="M6 .75h28.5L49.25 15.5V58a5.25 5.25 0 0 1-5.25 5.25H6A5.25 5.25 0 0 1 .75 58V6A5.25 5.25 0 0 1 6 .75Z"
+          className="fill-white stroke-black/[0.08] dark:fill-[#222222] dark:stroke-white/[0.1]"
+          strokeWidth="1"
         />
         <path
-          className="stroke-zinc-200 dark:stroke-zinc-400"
-          strokeWidth="2.5"
+          d="M34.5 1v10.5a4 4 0 0 0 4 4H49"
+          className="fill-black/[0.03] stroke-black/[0.07] dark:fill-white/[0.05] dark:stroke-white/[0.08]"
+          strokeWidth="1"
+        />
+        <path
+          d="M11 25h18M11 33h28M11 41h24M11 49h14"
+          className="stroke-neutral-300 dark:stroke-neutral-600"
+          strokeWidth="2.2"
           strokeLinecap="round"
-          d="M10 14h17M10 24h32M10 31h32M10 38h21"
         />
       </svg>
-      <span className="absolute start-[-0.5rem] bottom-2 rounded-sm bg-red-600 px-1 text-[10px] leading-4 font-bold text-white shadow-xs">
-        PDF
-      </span>
     </span>
   );
 }
@@ -98,7 +102,7 @@ export function DocumentList({
       className={
         grid
           ? "grid grid-cols-2 items-start gap-x-3 gap-y-5 @sm:gap-x-4 @sm:gap-y-6 @lg:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] @4xl:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]"
-          : "divide-y divide-zinc-100 dark:divide-zinc-800"
+          : "divide-y divide-black/[0.05] dark:divide-white/[0.06]"
       }
     >
       {files.map(({ document: doc, project }) => {
@@ -110,59 +114,62 @@ export function DocumentList({
           year: "numeric",
         });
         const style = cx(
-          "group/file cursor-pointer rounded-lg text-start transition-colors",
+          "group/file cursor-pointer rounded-[10px] text-start transition-colors",
           grid
             ? "block"
-            : "flex min-w-0 items-center gap-3 px-2 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
+            : "flex min-w-0 items-center gap-3 px-2 py-2.5 hover:bg-black/[0.035] dark:hover:bg-white/[0.045]"
         );
         const body = (
           <>
             {grid ? (
               <span
                 className={cx(
-                  "mb-2 flex aspect-[1.55] w-full min-h-24 @lg:aspect-[1.8] items-center justify-center rounded-xl border bg-zinc-50/60 transition-colors group-hover/file:bg-zinc-100/80 dark:bg-zinc-800/40 dark:group-hover/file:bg-zinc-800",
+                  "mb-2 flex aspect-[1.55] w-full min-h-24 @lg:aspect-[1.8] items-center justify-center rounded-[12px] transition-colors",
                   selected
-                    ? "border-accent-500"
-                    : "border-zinc-200/80 dark:border-zinc-700"
+                    ? "bg-accent-500/[0.08] ring-1 ring-accent-500/50 dark:bg-accent-400/[0.12]"
+                    : "bg-black/[0.03] group-hover/file:bg-black/[0.05] dark:bg-white/[0.035] dark:group-hover/file:bg-white/[0.06]"
                 )}
               >
                 <PdfSheet />
               </span>
             ) : (
-              <RiFilePdf2Line
+              <HugeiconsIcon
+                icon={File01Icon}
+                size={16}
+                strokeWidth={1.65}
                 aria-hidden
-                className="size-5 shrink-0 text-rose-500"
+                className="shrink-0 text-neutral-400 dark:text-neutral-500"
               />
             )}
             <span className="block min-w-0 flex-1">
               <span className="flex min-w-0 items-center gap-1">
                 <span
-                  className="min-w-0 flex-1 truncate text-[13px] font-medium"
+                  className="min-w-0 flex-1 truncate text-[13px] font-medium text-neutral-900 dark:text-neutral-100"
                   title={name}
                 >
                   {name}
                 </span>
                 {!project && grid && (
-                  <RiArrowDownSLine
-                    className="size-4 shrink-0 text-zinc-500 group-open:rotate-180"
+                  <HugeiconsIcon
+                    icon={ArrowDown01Icon}
+                    size={14}
+                    strokeWidth={1.7}
+                    className="shrink-0 text-neutral-400 transition-transform group-open:rotate-180"
                     aria-hidden
                   />
                 )}
               </span>
               <span
                 className={cx(
-                  "mt-1 flex min-w-0 items-center gap-1.5 text-xs",
+                  "mt-0.5 flex min-w-0 items-center gap-2 text-xs",
                   muted
                 )}
               >
                 <span className="truncate" title={project?.name}>
                   {project?.name ?? formatFileSize(doc.file_size)}
                 </span>
-                {grid && (
-                  <>
-                    <span aria-hidden>·</span>
-                    <FileStatus status={doc.status} />
-                  </>
+                {grid && doc.status !== "ready" && (
+                  <FileStatus status={doc.status} />
                 )}
               </span>
             </span>
@@ -203,11 +210,13 @@ export function DocumentList({
                 </summary>
                 <div
                   className={cx(
-                    "mt-1.5 space-y-1 rounded-md bg-zinc-50 px-2.5 py-2 text-xs leading-relaxed wrap-anywhere dark:bg-zinc-900/60",
+                    "mt-1.5 space-y-1 rounded-[8px] bg-black/[0.03] px-2.5 py-2 text-xs leading-relaxed wrap-anywhere dark:bg-white/[0.04]",
                     muted
                   )}
                 >
-                  <p className="font-medium">{name}</p>
+                  <p className="font-medium text-neutral-800 dark:text-neutral-200">
+                    {name}
+                  </p>
                   <p>Added {date}</p>
                   {doc.status === "failed" && (
                     <p className="text-rose-700 dark:text-rose-400">

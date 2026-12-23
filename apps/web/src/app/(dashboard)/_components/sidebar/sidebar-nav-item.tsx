@@ -19,11 +19,13 @@ export function SidebarNavItem({
   collapsed,
 }: NavAction & { collapsed: boolean }) {
   const className = cx(
-    "flex shrink-0 cursor-pointer items-center rounded-lg text-xs font-medium outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring/35",
+    "flex shrink-0 cursor-pointer items-center rounded-[8px] text-[13px] outline-none transition-colors focus-visible:ring-1 focus-visible:ring-neutral-400/50",
     active
-      ? "bg-zinc-200/60 text-zinc-950 dark:bg-zinc-800 dark:text-zinc-50"
-      : "text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100",
-    collapsed ? "size-9 justify-center p-0" : "h-8 w-full gap-2 px-2 text-start"
+      ? "bg-black/[0.06] font-medium text-neutral-950 dark:bg-white/[0.08] dark:text-neutral-50"
+      : "font-normal text-neutral-700 hover:bg-black/[0.04] hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-white/[0.055] dark:hover:text-neutral-50",
+    collapsed
+      ? "size-8.5 justify-center p-0"
+      : "h-[30px] w-full gap-2 px-2 text-start"
   );
   const content = (
     <>
@@ -31,8 +33,8 @@ export function SidebarNavItem({
         className={cx(
           "size-4 shrink-0",
           active
-            ? "text-zinc-700 dark:text-zinc-200"
-            : "text-zinc-500 dark:text-zinc-400"
+            ? "text-neutral-900 dark:text-neutral-100"
+            : "text-neutral-500 dark:text-neutral-400"
         )}
         aria-hidden
       />

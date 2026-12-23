@@ -19,11 +19,11 @@ export default function NewProjectPage() {
         <div className="mx-auto max-w-xl @lg:mt-8">
           <div className="flex items-center gap-3">
             <Folder />
-            <h1 className="text-2xl font-semibold tracking-tight">
+            <h1 className="text-[22px] font-medium tracking-tight text-neutral-900 dark:text-neutral-100">
               New project
             </h1>
           </div>
-          <p className="mt-2 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-400">
+          <p className="mt-2 text-[13px] leading-relaxed text-neutral-500 dark:text-neutral-400">
             Give your PDFs and conversations a shared home. You can add files
             now or later.
           </p>

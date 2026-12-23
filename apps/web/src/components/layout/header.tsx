@@ -52,12 +52,7 @@ export function Header({
       <Button
         size="sm"
         variant="outline"
-        className={cn(
-          "h-7 rounded-lg px-3 text-xs font-medium shadow-xs transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.97]",
-          isOverSky
-            ? "border-black/12 bg-white/60 text-[#1d1d1f] backdrop-blur-sm hover:border-black/20 hover:bg-white/80 hover:text-[#1d1d1f] dark:border-white/25 dark:bg-white/10 dark:text-white dark:hover:border-white/40 dark:hover:bg-white/18 dark:hover:text-white"
-            : "border-zinc-200 bg-white text-zinc-900 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
-        )}
+        className="h-7 rounded-lg px-3 text-xs font-medium"
         render={<Link href="/login" prefetch={false} />}
         nativeButton={false}
       >
@@ -65,7 +60,7 @@ export function Header({
       </Button>
       <Button
         size="sm"
-        className="h-7 rounded-lg px-3 text-xs font-medium transition-[background-color,box-shadow,transform] duration-150 ease-out active:scale-[0.97]"
+        className="h-7 rounded-lg px-3 text-xs font-medium"
         render={<Link href="/register" prefetch={false} />}
         nativeButton={false}
       >

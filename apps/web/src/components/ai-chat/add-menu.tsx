@@ -1,16 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  Code,
-  FileText,
-  Locate,
-  Paperclip,
-  Plus,
-  Presentation,
-  Sheet,
-  SlidersHorizontal,
-} from "lucide-react";
+  CodeIcon,
+  File01Icon,
+  File02Icon,
+  PlusSignIcon,
+  Presentation01Icon,
+  SlidersHorizontalIcon,
+  Table01Icon,
+  Target01Icon,
+} from "@hugeicons/core-free-icons";
 
 import { cn, Popover, PopoverContent, PopoverTrigger } from "@repo/ui";
 import { MenuDivider, MenuRow, PluginIcon } from "./menu-items";
@@ -72,14 +73,17 @@ export function AddMenu({
             type="button"
             disabled={disabled}
             aria-label={isOpen ? "Close add menu" : "Open add menu"}
-            className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full border-0 bg-zinc-100/90 text-zinc-500 shadow-none transition-colors hover:bg-zinc-200/70 hover:text-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60 disabled:pointer-events-none disabled:opacity-50 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-200 dark:focus-visible:ring-accent-400/60"
+            className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-neutral-500 shadow-none transition-colors hover:bg-black/[0.05] hover:text-neutral-900 focus:outline-none focus-visible:ring-1 focus-visible:ring-neutral-400/60 disabled:pointer-events-none disabled:opacity-45 dark:text-neutral-400 dark:hover:bg-white/[0.07] dark:hover:text-neutral-100"
           />
         }
       >
-        <Plus
+        <HugeiconsIcon
+          icon={PlusSignIcon}
+          size={16}
+          strokeWidth={1.8}
           aria-hidden="true"
           className={cn(
-            "size-4 transition-transform duration-200",
+            "transition-transform duration-200",
             isOpen && "rotate-45"
           )}
         />
@@ -88,26 +92,36 @@ export function AddMenu({
       <PopoverContent
         side="top"
         align="start"
-        sideOffset={12}
-        className={cn(popoverSurfaceClassName, "w-80 max-w-[calc(100vw-2rem)]")}
+        sideOffset={10}
+        className={cn(popoverSurfaceClassName, "w-76 max-w-[calc(100vw-2rem)]")}
       >
-        <p className={cn(menuHeadingClassName, "pt-2")}>Add</p>
+        <p className={cn(menuHeadingClassName, "pt-1.5")}>Add</p>
 
         <MenuRow
-          icon={<Paperclip className="size-4 shrink-0" />}
+          icon={
+            <HugeiconsIcon icon={File02Icon} size={15} strokeWidth={1.65} />
+          }
           title="Files and folders"
           onClick={() => handleAction(onFilesClick)}
           disabled={disabled || !onFilesClick}
         />
         <MenuRow
-          icon={<Locate className="size-4 shrink-0" />}
+          icon={
+            <HugeiconsIcon icon={Target01Icon} size={15} strokeWidth={1.65} />
+          }
           title="Goal"
           desc="Set a goal for faster results"
           onClick={() => handleAction(onGoalClick)}
           disabled={disabled || !onGoalClick}
         />
         <MenuRow
-          icon={<SlidersHorizontal className="size-4 shrink-0" />}
+          icon={
+            <HugeiconsIcon
+              icon={SlidersHorizontalIcon}
+              size={15}
+              strokeWidth={1.65}
+            />
+          }
           title="Plan mode"
           desc="Manage complex tasks"
           onClick={() => handleAction(onPlanClick)}
@@ -116,12 +130,12 @@ export function AddMenu({
 
         <MenuDivider />
 
-        <p className={cn(menuHeadingClassName, "pt-1.5")}>Plugins</p>
+        <p className={cn(menuHeadingClassName, "pt-1")}>Plugins</p>
 
         <MenuRow
           icon={
             <PluginIcon className="bg-accent-600">
-              <FileText className="size-3.5" />
+              <HugeiconsIcon icon={File01Icon} size={13} strokeWidth={1.7} />
             </PluginIcon>
           }
           title="Documents"
@@ -132,7 +146,7 @@ export function AddMenu({
         <MenuRow
           icon={
             <PluginIcon className="bg-sky-500">
-              <Sheet className="size-3.5" />
+              <HugeiconsIcon icon={Table01Icon} size={13} strokeWidth={1.7} />
             </PluginIcon>
           }
           title="Spreadsheets"
@@ -142,23 +156,27 @@ export function AddMenu({
         />
         <MenuRow
           icon={
-            <PluginIcon className="bg-violet-500">
-              <Presentation className="size-3.5" />
+            <PluginIcon className="bg-indigo-500">
+              <HugeiconsIcon
+                icon={Presentation01Icon}
+                size={13}
+                strokeWidth={1.7}
+              />
             </PluginIcon>
           }
           title="Presentations"
-          desc="Create marketing assets"
+          desc="Create visual decks"
           onClick={() => handleAction(onPresentationsClick)}
           disabled={disabled || !onPresentationsClick}
         />
         <MenuRow
           icon={
             <PluginIcon className="bg-emerald-500">
-              <Code className="size-3.5" />
+              <HugeiconsIcon icon={CodeIcon} size={13} strokeWidth={1.7} />
             </PluginIcon>
           }
           title="Code blocks"
-          desc="Write and edit existing code"
+          desc="Write and edit code"
           onClick={() => handleAction(onCodeClick)}
           disabled={disabled || !onCodeClick}
         />

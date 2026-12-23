@@ -9,12 +9,12 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  RiArrowRightUpLine,
-  RiCloseLine,
-  RiFolder6Line,
-  RiSideBarLine,
-} from "@remixicon/react";
+  ArrowUpRight01Icon,
+  Cancel01Icon,
+  Folder01Icon,
+} from "@hugeicons/core-free-icons";
 import {
   Button,
   ResizableHandle,
@@ -29,6 +29,7 @@ import { useKnowledgeBaseDocuments } from "@/features/documents";
 import { filePanelLayout } from "../_lib/file-panel";
 import { projectPath } from "@/app/(dashboard)/_lib/project-path";
 import { DashboardHeader } from "./dashboard-header";
+import { RoundedSidebarIcon } from "./sidebar/rounded-sidebar-icon";
 import { DocumentList } from "./projects/documents";
 import {
   DocumentListSkeleton,
@@ -198,7 +199,13 @@ export function ChatFrame({
             label: project?.name ?? "Workspace",
             href: project ? projectPath(project.id) : undefined,
             icon: (
-              <RiFolder6Line className="size-4 text-zinc-500" aria-hidden />
+              <HugeiconsIcon
+                icon={Folder01Icon}
+                size={14}
+                strokeWidth={1.65}
+                className="text-neutral-500 dark:text-neutral-400"
+                aria-hidden
+              />
             ),
           },
           { label: title, current: true },
@@ -206,24 +213,22 @@ export function ChatFrame({
         actions={
           <>
             {knowledgeBaseId && (
-              <Button
+              <button
                 type="button"
-                variant="ghost"
-                size="default"
                 ref={trigger}
                 disabled={uploading}
                 onClick={toggle}
                 aria-expanded={visible}
                 aria-label="Project files"
                 title="Project files"
-                className="gap-1.5 px-2 text-xs text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 aria-expanded:bg-zinc-100 aria-expanded:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 dark:aria-expanded:bg-zinc-800 dark:aria-expanded:text-zinc-100"
+                className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[8px] px-2 text-[12.5px] font-medium text-neutral-600 transition-colors hover:bg-black/[0.05] hover:text-neutral-950 aria-expanded:bg-black/[0.065] aria-expanded:text-neutral-950 disabled:pointer-events-none disabled:opacity-45 dark:text-neutral-400 dark:hover:bg-white/[0.07] dark:hover:text-neutral-100 dark:aria-expanded:bg-white/[0.09] dark:aria-expanded:text-neutral-100"
               >
-                <RiSideBarLine
-                  className="size-3.5 rtl:-scale-x-100"
-                  aria-hidden
+                <RoundedSidebarIcon
+                  side="right"
+                  className="size-[16px] shrink-0"
                 />
-                <span className="max-sm:hidden">Project files</span>
-              </Button>
+                <span className="max-sm:hidden">Files</span>
+              </button>
             )}
             {actions}
           </>
@@ -246,14 +251,14 @@ export function ChatFrame({
           isDesktop && phase !== "idle" ? { minWidth: slidingWidth } : undefined
         }
         className={cx(
-          "scrollbar-thin flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-y-auto px-4 pb-6 outline-none",
+          "scrollbar-thin flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-4 pb-6 outline-none",
           "motion-safe:transition-[opacity,transform]",
           visible
             ? "translate-x-0 opacity-100 motion-safe:delay-[60ms] motion-safe:duration-[360ms] motion-safe:ease-[cubic-bezier(0.32,0.72,0,1)]"
             : "pointer-events-none translate-x-4 opacity-0 motion-safe:duration-[200ms] motion-safe:ease-[cubic-bezier(0.32,0.72,0,1)]"
         )}
       >
-        <div className="flex min-h-12 shrink-0 items-center justify-between gap-2">
+        <div className="flex min-h-11 shrink-0 items-center justify-between gap-2">
           <SectionTitle>Project files</SectionTitle>
           <Button
             type="button"
@@ -262,16 +267,28 @@ export function ChatFrame({
             onClick={toggle}
             disabled={uploading}
             aria-label="Close project files"
+            className="size-7 rounded-lg text-neutral-500 hover:bg-black/[0.05] hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.07] dark:hover:text-neutral-100"
           >
-            <RiCloseLine aria-hidden />
+            <HugeiconsIcon
+              icon={Cancel01Icon}
+              size={15}
+              strokeWidth={1.7}
+              aria-hidden
+            />
           </Button>
         </div>
         <Link
           href={projectPath(project.id)}
-          className="mb-4 inline-flex max-w-full shrink-0 items-center gap-1 self-start text-xs font-medium text-accent-600 hover:underline dark:text-accent-400"
+          className="mb-4 inline-flex max-w-full shrink-0 items-center gap-1 self-start text-xs font-medium text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
         >
           <span className="truncate">{project.name}</span>
-          <RiArrowRightUpLine className="size-3.5 shrink-0" aria-hidden />
+          <HugeiconsIcon
+            icon={ArrowUpRight01Icon}
+            size={13}
+            strokeWidth={1.7}
+            className="shrink-0"
+            aria-hidden
+          />
         </Link>
         <FilePanel
           onUploadingChange={setUploading}
@@ -292,6 +309,7 @@ export function ChatFrame({
           id="chat-main-panel"
           minSize="35%"
           data-panel-phase={phase}
+          style={{ overflow: "hidden" }}
           className="flex min-h-0 min-w-0 flex-col"
         >
           {mainColumn}
@@ -304,7 +322,7 @@ export function ChatFrame({
           className={cx(
             "motion-safe:transition-opacity",
             docked
-              ? "bg-zinc-200 opacity-100 motion-safe:duration-300 motion-safe:ease-out dark:bg-zinc-800"
+              ? "bg-black/[0.07] opacity-100 motion-safe:duration-300 motion-safe:ease-out dark:bg-white/[0.07]"
               : "pointer-events-none w-0 overflow-hidden bg-transparent opacity-0 motion-safe:duration-200 motion-safe:ease-in"
           )}
         />
@@ -319,7 +337,8 @@ export function ChatFrame({
           groupResizeBehavior="preserve-pixel-size"
           onResize={handlePanelResize}
           data-panel-phase={phase}
-          className="flex min-h-0 min-w-0 flex-col overflow-hidden bg-white dark:bg-zinc-950"
+          style={{ overflow: "hidden" }}
+          className="flex min-h-0 min-w-0 flex-col overflow-hidden bg-white dark:bg-[#141414]"
         >
           {panelMounted && (
             <div className="fixed inset-0 z-40 flex justify-end md:contents">
@@ -330,7 +349,7 @@ export function ChatFrame({
                 onClick={toggle}
                 disabled={uploading}
                 className={cx(
-                  "absolute inset-0 bg-zinc-950/20 backdrop-blur-[1px] md:hidden dark:bg-zinc-950/45",
+                  "absolute inset-0 bg-black/25 backdrop-blur-[1px] md:hidden dark:bg-black/50",
                   "motion-safe:transition-opacity",
                   visible
                     ? "opacity-100 motion-safe:duration-[320ms] motion-safe:ease-out"
@@ -339,7 +358,7 @@ export function ChatFrame({
               />
               <div
                 className={cx(
-                  "relative z-10 flex h-full w-full max-w-md flex-col border-s border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-950 md:contents",
+                  "relative z-10 flex h-full w-full max-w-md flex-col border-s border-black/[0.07] bg-white shadow-xl dark:border-white/[0.07] dark:bg-[#141414] md:contents",
                   "motion-safe:transition-transform",
                   visible
                     ? "translate-x-0 motion-safe:duration-[420ms] motion-safe:ease-[cubic-bezier(0.32,0.72,0,1)]"

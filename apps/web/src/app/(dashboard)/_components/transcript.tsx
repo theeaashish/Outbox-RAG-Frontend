@@ -71,7 +71,7 @@ export function ConversationTranscript({
       onAtBottomChange={onAtBottomChange}
       label="Conversation history"
       className="scrollbar-thin min-h-0 flex-1 px-4 sm:px-8"
-      contentClassName="mx-auto w-full max-w-2xl"
+      contentClassName="mx-auto w-full max-w-[660px]"
       gap={24}
       paddingStart={32}
       paddingEnd={40}
@@ -134,7 +134,7 @@ const MessageBubble = memo(
     return (
       <div className={assistant ? "group/turn w-full" : "flex justify-end"}>
         {assistant ? (
-          <div className="w-full text-sm leading-relaxed text-zinc-800 dark:text-zinc-200">
+          <div className="w-full text-[14px] leading-[1.65] text-neutral-800 dark:text-neutral-200">
             {message.content ? (
               <ChatMarkdown
                 content={message.content}
@@ -144,7 +144,7 @@ const MessageBubble = memo(
               />
             ) : isStreaming ? (
               <div
-                className="inline-flex items-center gap-2 py-1 text-xs font-medium text-zinc-500 dark:text-zinc-400"
+                className="inline-flex items-center gap-2 py-1 text-xs font-medium text-neutral-500 dark:text-neutral-400"
                 role="status"
                 aria-live="polite"
               >
@@ -152,9 +152,9 @@ const MessageBubble = memo(
                   className="inline-flex items-center gap-1"
                   aria-hidden="true"
                 >
-                  <span className="size-1.5 animate-pulse rounded-full bg-accent-500" />
-                  <span className="size-1.5 animate-pulse rounded-full bg-accent-500 [animation-delay:200ms]" />
-                  <span className="size-1.5 animate-pulse rounded-full bg-accent-500 [animation-delay:400ms]" />
+                  <span className="size-1.5 animate-pulse rounded-full bg-neutral-400 dark:bg-neutral-500" />
+                  <span className="size-1.5 animate-pulse rounded-full bg-neutral-400 [animation-delay:200ms] dark:bg-neutral-500" />
+                  <span className="size-1.5 animate-pulse rounded-full bg-neutral-400 [animation-delay:400ms] dark:bg-neutral-500" />
                 </span>
                 <span>
                   {sources.length > 0
@@ -165,20 +165,13 @@ const MessageBubble = memo(
             ) : null}
 
             {showFooterBar ? (
-              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
                 {hasCitedSources ? (
                   <SourcesTrigger
                     count={citedSources.length}
                     open={drawerOpen}
                     panelId={sourcesPanelId}
                     onToggle={() => onPanelChange(message.id, !drawerOpen)}
-                  />
-                ) : null}
-
-                {hasCitedSources && showActions ? (
-                  <span
-                    aria-hidden="true"
-                    className="hidden h-3.5 w-px bg-zinc-200 sm:inline-block dark:bg-zinc-800"
                   />
                 ) : null}
 
@@ -207,7 +200,7 @@ const MessageBubble = memo(
             ) : null}
           </div>
         ) : (
-          <div className="max-w-[80%] wrap-anywhere whitespace-pre-wrap rounded-3xl bg-zinc-100/90 px-4 py-2.5 text-sm leading-relaxed text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
+          <div className="max-w-[78%] wrap-anywhere whitespace-pre-wrap rounded-[18px] bg-black/[0.045] px-4 py-2.5 text-[14px] leading-[1.55] text-neutral-900 dark:bg-white/[0.08] dark:text-neutral-100">
             {message.content}
           </div>
         )}

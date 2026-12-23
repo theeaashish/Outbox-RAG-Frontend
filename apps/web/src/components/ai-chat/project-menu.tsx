@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { ChevronDown, Folder } from "lucide-react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowDown01Icon, Folder01Icon } from "@hugeicons/core-free-icons";
 import {
   cn,
   Select,
@@ -17,7 +18,7 @@ import { popoverSurfaceClassName } from "./popover-surface";
 import type { ProjectInfo } from "./types";
 
 export const projectTriggerClassName =
-  "inline-flex min-w-0 max-w-48 sm:max-w-60 items-center gap-1.5 rounded-md text-xs font-medium text-zinc-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60 disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-400";
+  "inline-flex min-w-0 max-w-48 sm:max-w-60 items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs font-medium text-neutral-500 transition-colors hover:bg-black/[0.04] hover:text-neutral-900 focus:outline-none focus-visible:ring-1 focus-visible:ring-neutral-400/60 disabled:cursor-not-allowed disabled:opacity-45 dark:text-neutral-400 dark:hover:bg-white/[0.06] dark:hover:text-neutral-100";
 
 export interface ProjectMenuProps {
   project?: ProjectInfo;
@@ -56,8 +57,11 @@ export function ProjectMenu({
         title={project?.name ?? placeholder}
         className={projectTriggerClassName}
       >
-        <Folder
-          className="size-3.5 shrink-0 text-zinc-400"
+        <HugeiconsIcon
+          icon={Folder01Icon}
+          size={13}
+          strokeWidth={1.65}
+          className="shrink-0 text-neutral-400 dark:text-neutral-500"
           aria-hidden="true"
         />
         <SelectValue
@@ -65,9 +69,12 @@ export function ProjectMenu({
           className="block min-w-0 flex-1 truncate text-left"
         />
         <SelectIcon>
-          <ChevronDown
+          <HugeiconsIcon
+            icon={ArrowDown01Icon}
+            size={12}
+            strokeWidth={1.75}
             aria-hidden="true"
-            className="size-3 shrink-0 text-zinc-400 transition-transform duration-200 group-data-popup-open:rotate-180"
+            className="shrink-0 text-neutral-400 transition-transform duration-200 group-data-popup-open:rotate-180"
           />
         </SelectIcon>
       </SelectTrigger>
@@ -75,7 +82,7 @@ export function ProjectMenu({
       <SelectContent
         side="top"
         align="start"
-        sideOffset={12}
+        sideOffset={10}
         alignItemWithTrigger={false}
         className={cn(
           popoverSurfaceClassName,
@@ -84,7 +91,7 @@ export function ProjectMenu({
         listClassName="scrollbar-thin max-h-60 overflow-y-auto"
       >
         <SelectGroup>
-          <SelectLabel className="px-3 pt-1.5 pb-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+          <SelectLabel className="px-2.5 pt-1.5 pb-1 text-[12px] font-medium text-neutral-500 dark:text-neutral-400">
             Projects
           </SelectLabel>
           {projects.map((item) => (
@@ -93,10 +100,13 @@ export function ProjectMenu({
               value={item.id}
               label={item.name}
               showIndicator={false}
-              className="cursor-pointer gap-2.5 rounded-xl px-3 py-2 text-sm text-zinc-900 focus:bg-transparent data-highlighted:bg-zinc-100 data-selected:bg-zinc-100 data-selected:font-medium dark:text-zinc-100 dark:data-highlighted:bg-zinc-800/70 dark:data-selected:bg-zinc-800/80"
+              className="cursor-pointer gap-2 rounded-[10px] px-2.5 py-2 text-[13px] text-neutral-900 focus:bg-transparent data-highlighted:bg-black/[0.045] data-selected:bg-black/[0.06] data-selected:font-medium dark:text-neutral-100 dark:data-highlighted:bg-white/[0.06] dark:data-selected:bg-white/[0.08]"
             >
-              <Folder
-                className="size-4 shrink-0 text-zinc-500 dark:text-zinc-400"
+              <HugeiconsIcon
+                icon={Folder01Icon}
+                size={14}
+                strokeWidth={1.65}
+                className="shrink-0 text-neutral-500 dark:text-neutral-400"
                 aria-hidden="true"
               />
               <span className="truncate" title={item.name}>

@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  RiArrowRightSLine,
-  RiChat3Line,
-  RiEditBoxLine,
-  RiErrorWarningLine,
-  RiUpload2Line,
-} from "@remixicon/react";
+  AlertCircleIcon,
+  ArrowRight01Icon,
+  Edit02Icon,
+  Message01Icon,
+  Upload01Icon,
+} from "@hugeicons/core-free-icons";
 import {
   Button,
   Dialog,
@@ -121,11 +122,14 @@ function UploadPdfDialog({
         {confirmingClose && (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-900 dark:border-amber-500/20 dark:text-amber-200"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-500/10 p-2.5 text-xs text-amber-900 dark:text-amber-200"
           >
             <div className="flex min-w-0 items-center gap-2">
-              <RiErrorWarningLine
-                className="size-4 shrink-0 text-amber-600 dark:text-amber-400"
+              <HugeiconsIcon
+                icon={AlertCircleIcon}
+                size={15}
+                strokeWidth={1.7}
+                className="shrink-0 text-amber-600 dark:text-amber-400"
                 aria-hidden
               />
               <span>Upload in progress. Closing will cancel it.</span>
@@ -205,7 +209,7 @@ function ProjectContent({ project }: { project: Project }) {
         <div className="min-w-0 flex-[1_1_18rem]">
           <div className="flex items-center gap-3">
             <Folder />
-            <h1 className="min-w-0 text-2xl font-semibold tracking-tight wrap-anywhere">
+            <h1 className="min-w-0 text-[22px] font-medium tracking-[-0.025em] wrap-anywhere text-neutral-900 dark:text-neutral-100">
               {project.name}
             </h1>
           </div>
@@ -225,21 +229,33 @@ function ProjectContent({ project }: { project: Project }) {
             <Button
               type="button"
               variant="outline"
+              size="lg"
               onClick={() => setUploadOpen(true)}
-              className="px-2.5"
+              className="h-[30px] gap-1.5 rounded-lg px-3 text-[13px]"
             >
-              <RiUpload2Line data-icon="inline-start" aria-hidden />
-              Upload PDF
+              <HugeiconsIcon
+                icon={Upload01Icon}
+                size={14}
+                strokeWidth={1.75}
+                aria-hidden
+              />
+              <span>Upload PDF</span>
             </Button>
           )}
           <Button
             nativeButton={false}
             variant={empty ? "outline" : "default"}
+            size="lg"
             render={<Link href={newChatPath(project.id)} />}
-            className="px-2.5"
+            className="h-[30px] gap-1.5 rounded-lg px-3 text-[13px]"
           >
-            <RiEditBoxLine data-icon="inline-start" aria-hidden />
-            New chat
+            <HugeiconsIcon
+              icon={Edit02Icon}
+              size={14}
+              strokeWidth={1.75}
+              aria-hidden
+            />
+            <span>New chat</span>
           </Button>
         </div>
       </div>
@@ -320,20 +336,26 @@ function ProjectContent({ project }: { project: Project }) {
               Chats you start in this project will appear here.
             </p>
           ) : (
-            <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+            <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
               {sessions.slice(0, showAll ? undefined : 5).map((chat) => {
                 const title = formatConversationTitle(chat.title);
                 return (
                   <li key={chat.id}>
                     <Link
-                      className="flex min-h-11 items-center gap-3 rounded-lg px-2 text-[13px] transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800"
+                      className="flex min-h-10.5 items-center gap-3 rounded-[9px] px-2 text-[13px] transition-colors hover:bg-black/[0.035] dark:hover:bg-white/[0.045]"
                       href={dashboardConversationPath(project.id, chat.id)}
                     >
-                      <RiChat3Line
-                        className="size-4 shrink-0 text-zinc-500 dark:text-zinc-400"
+                      <HugeiconsIcon
+                        icon={Message01Icon}
+                        size={15}
+                        strokeWidth={1.65}
+                        className="shrink-0 text-neutral-400 dark:text-neutral-500"
                         aria-hidden
                       />
-                      <span className="min-w-0 flex-1 truncate" title={title}>
+                      <span
+                        className="min-w-0 flex-1 truncate text-neutral-900 dark:text-neutral-100"
+                        title={title}
+                      >
                         {title}
                       </span>
                       <time
@@ -342,8 +364,11 @@ function ProjectContent({ project }: { project: Project }) {
                       >
                         {formatRelativeTime(chat.updated_at)}
                       </time>
-                      <RiArrowRightSLine
-                        className="size-4 shrink-0 text-zinc-400 rtl:rotate-180"
+                      <HugeiconsIcon
+                        icon={ArrowRight01Icon}
+                        size={14}
+                        strokeWidth={1.7}
+                        className="shrink-0 text-neutral-400 rtl:rotate-180"
                         aria-hidden
                       />
                     </Link>

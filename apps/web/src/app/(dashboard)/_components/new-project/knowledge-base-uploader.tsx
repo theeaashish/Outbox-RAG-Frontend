@@ -1,11 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  RiErrorWarningLine,
-  RiFilePdfLine,
-  RiUploadCloud2Line,
-} from "@remixicon/react";
+  AlertCircleIcon,
+  File01Icon,
+  Upload01Icon,
+} from "@hugeicons/core-free-icons";
 import { CloseButton, Label, cx } from "@repo/ui";
 import {
   formatFileSize,
@@ -111,27 +112,32 @@ export function KnowledgeBaseUploader({
           }
         }}
         className={cx(
-          "group flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center outline-none transition-all",
-          "focus-visible:border-accent-500 focus-visible:ring-1 focus-visible:ring-accent-500/35 dark:focus-visible:border-accent-400 dark:focus-visible:ring-accent-400/35",
+          "group flex flex-col items-center justify-center gap-2 rounded-[12px] border border-dashed p-5 text-center outline-none transition-colors",
+          "focus-visible:border-accent-500 focus-visible:ring-1 focus-visible:ring-accent-500/30 dark:focus-visible:border-accent-400",
           disabled
-            ? "cursor-not-allowed border-zinc-200/70 bg-zinc-50/40 opacity-60 dark:border-zinc-800/70 dark:bg-zinc-900/20"
+            ? "cursor-not-allowed border-black/[0.08] bg-black/[0.02] opacity-60 dark:border-white/[0.08] dark:bg-white/[0.02]"
             : dragOver
-              ? "cursor-pointer border-accent-500 bg-accent-50/70 dark:border-accent-400 dark:bg-accent-950/40"
-              : "cursor-pointer border-zinc-200/90 bg-zinc-50/60 hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/40 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/40"
+              ? "cursor-pointer border-accent-500 bg-accent-500/[0.06] dark:border-accent-400 dark:bg-accent-400/[0.08]"
+              : "cursor-pointer border-black/[0.12] bg-black/[0.02] hover:border-black/[0.2] hover:bg-black/[0.035] dark:border-white/[0.12] dark:bg-white/[0.025] dark:hover:border-white/[0.2] dark:hover:bg-white/[0.04]"
         )}
       >
-        <div className="flex size-8 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 transition-colors group-hover:bg-accent-50 group-hover:text-accent-600 dark:bg-zinc-800 dark:text-zinc-400 dark:group-hover:bg-accent-950/60 dark:group-hover:text-accent-400">
-          <RiUploadCloud2Line className="size-4" aria-hidden />
+        <div className="flex size-8 items-center justify-center rounded-full bg-black/[0.05] text-neutral-500 transition-colors group-hover:text-neutral-900 dark:bg-white/[0.07] dark:text-neutral-400 dark:group-hover:text-neutral-100">
+          <HugeiconsIcon
+            icon={Upload01Icon}
+            size={15}
+            strokeWidth={1.7}
+            aria-hidden
+          />
         </div>
         <div className="flex flex-col gap-0.5">
-          <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+          <p className="text-[13px] font-medium text-neutral-800 dark:text-neutral-200">
             Drop PDFs here or{" "}
-            <span className="font-semibold text-accent-600 underline underline-offset-2 dark:text-accent-400">
-              click to browse
+            <span className="text-accent-600 underline underline-offset-2 dark:text-accent-400">
+              browse
             </span>
           </p>
-          <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
-            PDF up to {MAX_KB_FILE_SIZE_MB} MB each (max {MAX_KB_FILES} files)
+          <p className="text-xs text-neutral-500 dark:text-neutral-400">
+            Up to {MAX_KB_FILE_SIZE_MB} MB each, {MAX_KB_FILES} files max
           </p>
         </div>
       </div>
@@ -139,10 +145,13 @@ export function KnowledgeBaseUploader({
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-1.5 rounded-lg bg-red-50 p-2 text-[11px] text-red-600 dark:bg-red-950/30 dark:text-red-400"
+          className="flex items-start gap-1.5 rounded-[9px] bg-rose-500/[0.08] p-2.5 text-xs text-rose-700 dark:bg-rose-500/[0.12] dark:text-rose-300"
         >
-          <RiErrorWarningLine
-            className="mt-0.5 size-3.5 shrink-0"
+          <HugeiconsIcon
+            icon={AlertCircleIcon}
+            size={14}
+            strokeWidth={1.7}
+            className="mt-0.5 shrink-0"
             aria-hidden
           />
           <span>{error}</span>
@@ -150,39 +159,42 @@ export function KnowledgeBaseUploader({
       )}
 
       {files.length > 0 && (
-        <div className="mt-1 flex max-h-36 flex-col gap-1.5 overflow-y-auto pe-1">
+        <div className="mt-1 flex max-h-36 flex-col gap-1 overflow-y-auto pe-1">
           {files.map(({ id, file }) => (
             <div
               key={id}
-              className="flex items-center justify-between rounded-lg border border-zinc-200/70 bg-zinc-50 px-2.5 py-1.5 dark:border-zinc-800 dark:bg-zinc-800/40"
+              className="flex items-center justify-between rounded-[9px] bg-black/[0.03] px-2.5 py-1.5 dark:bg-white/[0.04]"
             >
               <div className="flex min-w-0 items-center gap-2">
-                <RiFilePdfLine
-                  className="size-4 shrink-0 text-red-500"
+                <HugeiconsIcon
+                  icon={File01Icon}
+                  size={14}
+                  strokeWidth={1.65}
+                  className="shrink-0 text-neutral-500 dark:text-neutral-400"
                   aria-hidden
                 />
                 <span
                   title={file.name}
-                  className="truncate text-xs text-zinc-800 dark:text-zinc-200"
+                  className="truncate text-xs font-medium text-neutral-800 dark:text-neutral-200"
                 >
                   {file.name}
                 </span>
-                <span className="shrink-0 text-[10px] tabular-nums text-zinc-600 dark:text-zinc-400">
-                  ({formatFileSize(file.size)})
+                <span className="shrink-0 text-[11px] tabular-nums text-neutral-500 dark:text-neutral-400">
+                  {formatFileSize(file.size)}
                 </span>
                 {statuses[id] && (
                   <span
                     className={cx(
-                      "shrink-0 text-[10px]",
+                      "shrink-0 text-[11px]",
                       statuses[id] === "error"
-                        ? "text-red-500"
+                        ? "text-rose-600 dark:text-rose-400"
                         : statuses[id] === "uploaded"
                           ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-zinc-600 dark:text-zinc-400"
+                          : "text-neutral-500 dark:text-neutral-400"
                     )}
                   >
                     {statuses[id] === "uploading"
-                      ? "Uploading..."
+                      ? "Uploading…"
                       : statuses[id] === "uploaded"
                         ? "Uploaded"
                         : "Failed"}

@@ -1,5 +1,5 @@
 export const popoverSurfaceClassName =
-  "gap-0 rounded-2xl border border-zinc-200/80 bg-white p-2 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.12)] dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-[0_4px_24px_-4px_rgba(0,0,0,0.5)]";
+  "gap-0 rounded-2xl border border-black/[0.08] bg-white p-1.5 shadow-[0_6px_24px_-6px_rgba(0,0,0,0.12)] dark:border-white/[0.08] dark:bg-[#1a1a1a] dark:shadow-[0_8px_28px_-6px_rgba(0,0,0,0.55)]";
 
 export const menuHeadingClassName =
-  "px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-zinc-400";
+  "px-2.5 pb-1 text-[12px] font-medium text-neutral-500 dark:text-neutral-400";

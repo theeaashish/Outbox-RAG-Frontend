@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, type RefObject } from "react";
-import { RiSearchLine } from "@remixicon/react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Search01Icon } from "@hugeicons/core-free-icons";
 import { CloseButton, Kbd, SidebarCollapsible, cx } from "@repo/ui";
 
 interface QuickSearchProps {
@@ -29,19 +30,25 @@ export function QuickSearch({
 
   if (active && !collapsed) {
     return (
-      <div className="flex h-8 w-full shrink-0 items-center gap-2 rounded-lg border border-accent-500 bg-white px-2.5 ring-1 ring-accent-500/35 dark:border-accent-400 dark:bg-zinc-900 dark:ring-accent-400/35">
-        <RiSearchLine className="size-3.5 shrink-0 text-zinc-400" aria-hidden />
+      <div className="flex h-[30px] w-full shrink-0 items-center gap-2 rounded-[8px] border border-black/[0.14] bg-white px-2 dark:border-white/[0.16] dark:bg-[#1a1a1a]">
+        <HugeiconsIcon
+          icon={Search01Icon}
+          size={14}
+          strokeWidth={1.7}
+          className="shrink-0 text-neutral-400 dark:text-neutral-500"
+          aria-hidden
+        />
         <input
           ref={inputRef}
           type="search"
           aria-label="Search projects and chats"
-          placeholder="Search projects & chats..."
+          placeholder="Search…"
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Escape") onClose();
           }}
-          className="min-w-0 flex-1 bg-transparent text-xs leading-none text-zinc-900 outline-none placeholder:text-zinc-400 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+          className="min-w-0 flex-1 bg-transparent text-[13px] leading-none text-neutral-900 outline-none placeholder:text-neutral-400 dark:text-neutral-100 dark:placeholder:text-neutral-500"
         />
         <CloseButton
           size="2xs"
@@ -59,10 +66,10 @@ export function QuickSearch({
       onClick={onActivate}
       title={collapsed ? "Search" : undefined}
       className={cx(
-        "flex shrink-0 cursor-pointer items-center rounded-lg border border-zinc-200/90 bg-white text-zinc-500 shadow-2xs outline-none transition-colors hover:border-zinc-300 hover:text-zinc-700 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/35 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200",
+        "flex shrink-0 cursor-pointer items-center rounded-[8px] bg-black/[0.04] text-neutral-500 outline-none transition-colors hover:bg-black/[0.065] hover:text-neutral-800 focus-visible:ring-1 focus-visible:ring-neutral-400/50 dark:bg-white/[0.05] dark:text-neutral-400 dark:hover:bg-white/[0.08] dark:hover:text-neutral-200",
         collapsed
-          ? "size-9 justify-center p-0"
-          : "h-8 w-full justify-between gap-2 px-2.5 text-start"
+          ? "size-8.5 justify-center p-0"
+          : "h-[30px] w-full justify-between gap-2 px-2 text-start"
       )}
     >
       <span
@@ -71,14 +78,20 @@ export function QuickSearch({
           collapsed ? "justify-center" : "gap-2"
         )}
       >
-        <RiSearchLine className="size-3.5 shrink-0 text-zinc-500" aria-hidden />
+        <HugeiconsIcon
+          icon={Search01Icon}
+          size={14}
+          strokeWidth={1.7}
+          className="shrink-0"
+          aria-hidden
+        />
         <SidebarCollapsible collapsed={collapsed}>
-          <span className="whitespace-nowrap text-xs">Search</span>
+          <span className="whitespace-nowrap text-[13px]">Search</span>
         </SidebarCollapsible>
       </span>
       <SidebarCollapsible collapsed={collapsed}>
         <span className="flex items-center max-md:hidden">
-          <Kbd className="h-5 rounded-md bg-zinc-100 px-1.5 py-0 text-[10px] leading-none font-medium text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+          <Kbd className="h-4.5 rounded-[5px] bg-transparent px-1 py-0 text-[11px] leading-none font-normal text-neutral-400 dark:text-neutral-500">
             {typeof navigator !== "undefined" &&
             /Mac|iPhone|iPad/.test(navigator.platform)
               ? "⌘K"

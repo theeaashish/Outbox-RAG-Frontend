@@ -2,7 +2,8 @@
 
 import { Suspense, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { RiAddLine, RiFolder6Line } from "@remixicon/react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Add01Icon, Folder01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@repo/ui";
 import {
   AiChatComposer,
@@ -35,7 +36,15 @@ function DashboardLoadingShell() {
         items={[
           {
             label: "Workspace",
-            icon: <RiFolder6Line className="size-4 text-zinc-400" />,
+            icon: (
+              <HugeiconsIcon
+                icon={Folder01Icon}
+                size={14}
+                strokeWidth={1.65}
+                className="text-neutral-400"
+                aria-hidden
+              />
+            ),
           },
           { label: "Get started", current: true },
         ]}
@@ -45,7 +54,7 @@ function DashboardLoadingShell() {
         emptyDescription="Fetching your projects…"
       >
         <div
-          className="h-12 w-full animate-pulse rounded-[28px] border border-zinc-200/70 bg-zinc-50/70 dark:border-zinc-800/80 dark:bg-zinc-900/60"
+          className="h-11 w-full animate-pulse rounded-[24px] bg-black/[0.04] dark:bg-white/[0.06]"
           role="status"
           aria-label="Loading projects"
         />
@@ -167,11 +176,17 @@ function DashboardPageContent() {
       >
         <div className="flex justify-center">
           <Button
+            size="lg"
             onClick={() => router.push(newProjectPath)}
-            className="px-2.5"
+            className="h-[30px] gap-1.5 rounded-lg px-3 text-[13px]"
           >
-            <RiAddLine data-icon="inline-start" aria-hidden />
-            Create project
+            <HugeiconsIcon
+              icon={Add01Icon}
+              size={15}
+              strokeWidth={1.85}
+              aria-hidden
+            />
+            <span>Create project</span>
           </Button>
         </div>
       </ChatWelcome>

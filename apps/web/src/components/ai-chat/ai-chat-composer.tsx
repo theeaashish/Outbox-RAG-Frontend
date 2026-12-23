@@ -10,12 +10,13 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  ChevronDown,
-  Folder,
-  GitBranch,
-  Infinity as InfinityIcon,
-} from "lucide-react";
+  ArrowDown01Icon,
+  Folder01Icon,
+  GitBranchIcon,
+  Infinity01Icon,
+} from "@hugeicons/core-free-icons";
 
 import { cn, Popover, PopoverContent, PopoverTrigger } from "@repo/ui";
 import { AddMenu, type AddMenuProps } from "./add-menu";
@@ -282,19 +283,19 @@ export const AiChatComposer = memo(function AiChatComposer({
       />
 
       <form onSubmit={handleFormSubmit} aria-busy={isBusy} className="relative">
-        {/* Single CSS Grid container: morphs cleanly between 1-row pill and 2-row
-            card without unmounting AddMenu, textarea, or ComposerActions. */}
+        {/* Single CSS Grid container: flat, borderless/hairline surface with zero
+            drop shadow (rule 7.2, avoid-2). */}
         <div
           {...controlData?.surface}
           ref={containerRef}
           onMouseDown={handleContainerMouseDown}
           className={cn(
-            "relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center transition-[box-shadow,border-radius,padding] duration-150 ease-out",
-            "border border-zinc-200/70 bg-white/95 dark:border-zinc-800/80 dark:bg-zinc-900/95",
-            "shadow-[0_2px_8px_rgba(0,0,0,0.04),0_12px_24px_-8px_rgba(0,0,0,0.06)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.4)]",
+            "relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center transition-[border-radius,padding,border-color] duration-150 ease-out",
+            "border border-black/[0.08] bg-white dark:border-white/[0.08] dark:bg-transparent",
+            "has-[textarea:focus]:border-black/[0.14] dark:has-[textarea:focus]:border-white/[0.15]",
             isMultiline
-              ? "gap-y-1 rounded-2xl p-2 sm:p-2.5"
-              : "gap-x-1.5 rounded-[28px] p-1.5"
+              ? "gap-y-1.5 rounded-[18px] p-2"
+              : "gap-x-1.5 rounded-[24px] p-1.5"
           )}
         >
           <div
@@ -302,7 +303,7 @@ export const AiChatComposer = memo(function AiChatComposer({
             className={cn(
               "shrink-0 justify-self-start",
               isMultiline
-                ? "col-start-1 row-start-2 pt-1"
+                ? "col-start-1 row-start-2 pt-0.5"
                 : "col-start-1 row-start-1"
             )}
           >
@@ -313,7 +314,7 @@ export const AiChatComposer = memo(function AiChatComposer({
             className={cn(
               "min-w-0",
               isMultiline
-                ? "col-span-3 row-start-1 w-full px-2 pt-1 pb-1"
+                ? "col-span-3 row-start-1 w-full px-2 pt-1 pb-0.5"
                 : "col-start-2 row-start-1 px-1"
             )}
           >
@@ -327,7 +328,7 @@ export const AiChatComposer = memo(function AiChatComposer({
               rows={1}
               disabled={controlsDisabled}
               className={cn(
-                "block w-full resize-none bg-transparent text-sm text-zinc-900 placeholder:text-zinc-400 outline-none focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 scrollbar-none dark:text-zinc-100 dark:placeholder:text-zinc-500 [&::-webkit-scrollbar]:hidden",
+                "block w-full resize-none bg-transparent text-[14px] text-neutral-900 placeholder:text-neutral-400 outline-none focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 scrollbar-none dark:text-neutral-100 dark:placeholder:text-neutral-500 [&::-webkit-scrollbar]:hidden",
                 isMultiline
                   ? "leading-relaxed"
                   : "overflow-hidden py-1 leading-snug"
@@ -340,7 +341,7 @@ export const AiChatComposer = memo(function AiChatComposer({
             className={cn(
               "shrink-0 justify-self-end",
               isMultiline
-                ? "col-start-3 row-start-2 pt-1"
+                ? "col-start-3 row-start-2 pt-0.5"
                 : "col-start-3 row-start-1"
             )}
           >
@@ -365,16 +366,22 @@ export const AiChatComposer = memo(function AiChatComposer({
 
         {/* Footer status row */}
         {hasFooterItems && (
-          <div className="mt-2 flex items-center justify-between px-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            <div className="flex min-w-0 items-center gap-4">
+          <div className="mt-2 flex items-center justify-between px-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
+            <div className="flex min-w-0 items-center gap-3">
               {branch ? (
                 <button
                   type="button"
                   onClick={onBranchClick}
                   disabled={disabled}
-                  className="flex cursor-pointer items-center gap-1.5 rounded-md transition-colors hover:text-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60 disabled:opacity-50 dark:hover:text-zinc-100"
+                  className="flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 transition-colors hover:bg-black/[0.04] hover:text-neutral-900 focus:outline-none focus-visible:ring-1 focus-visible:ring-neutral-400/60 disabled:opacity-45 dark:hover:bg-white/[0.06] dark:hover:text-neutral-100"
                 >
-                  <GitBranch className="size-3.5 text-zinc-400" />
+                  <HugeiconsIcon
+                    icon={GitBranchIcon}
+                    size={13}
+                    strokeWidth={1.65}
+                    className="text-neutral-400"
+                    aria-hidden
+                  />
                   <span>{branch.name}</span>
                 </button>
               ) : null}
@@ -395,20 +402,26 @@ export const AiChatComposer = memo(function AiChatComposer({
                     disabled={disabled}
                     className={projectTriggerClassName}
                   >
-                    <Folder
-                      className="size-3.5 shrink-0 text-zinc-400"
+                    <HugeiconsIcon
+                      icon={Folder01Icon}
+                      size={13}
+                      strokeWidth={1.65}
+                      className="shrink-0 text-neutral-400"
                       aria-hidden="true"
                     />
                     <span className="truncate">{project.name}</span>
-                    <ChevronDown
-                      className="size-3 shrink-0 text-zinc-400"
+                    <HugeiconsIcon
+                      icon={ArrowDown01Icon}
+                      size={12}
+                      strokeWidth={1.75}
+                      className="shrink-0 text-neutral-400"
                       aria-hidden="true"
                     />
                   </button>
                 ) : null)}
             </div>
 
-            <div className="flex shrink-0 items-center gap-3">
+            <div className="flex shrink-0 items-center gap-2.5">
               {!modeSelectorDisabled && onModeChange ? (
                 <Popover
                   open={isModeMenuOpen}
@@ -421,16 +434,25 @@ export const AiChatComposer = memo(function AiChatComposer({
                       <button
                         type="button"
                         disabled={isModeDisabled}
-                        className="flex cursor-pointer items-center gap-1.5 rounded-md transition-colors hover:text-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60 disabled:opacity-50 dark:hover:text-zinc-100"
+                        className="flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 transition-colors hover:bg-black/[0.04] hover:text-neutral-900 focus:outline-none focus-visible:ring-1 focus-visible:ring-neutral-400/60 disabled:opacity-45 dark:hover:bg-white/[0.06] dark:hover:text-neutral-100"
                       />
                     }
                   >
-                    <InfinityIcon className="size-3.5 text-zinc-400" />
+                    <HugeiconsIcon
+                      icon={Infinity01Icon}
+                      size={13}
+                      strokeWidth={1.65}
+                      className="text-neutral-400"
+                      aria-hidden
+                    />
                     <span>{currentModeLabel}</span>
-                    <ChevronDown
+                    <HugeiconsIcon
+                      icon={ArrowDown01Icon}
+                      size={12}
+                      strokeWidth={1.75}
                       aria-hidden="true"
                       className={cn(
-                        "size-3 text-zinc-400 transition-transform duration-200",
+                        "text-neutral-400 transition-transform duration-200",
                         isModeMenuOpen && "rotate-180"
                       )}
                     />
@@ -439,10 +461,10 @@ export const AiChatComposer = memo(function AiChatComposer({
                   <PopoverContent
                     side="top"
                     align="end"
-                    sideOffset={12}
+                    sideOffset={10}
                     className={cn(popoverSurfaceClassName, "w-48")}
                   >
-                    <p className={cn(menuHeadingClassName, "pt-2")}>Mode</p>
+                    <p className={cn(menuHeadingClassName, "pt-1.5")}>Mode</p>
                     <MenuRadioGroup
                       label="Mode"
                       options={MODES}
@@ -462,17 +484,18 @@ export const AiChatComposer = memo(function AiChatComposer({
                       : undefined
                   }
                   className={cn(
-                    "flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400",
+                    "flex items-center gap-1.5 px-1.5 py-0.5 text-neutral-500 dark:text-neutral-400",
                     modeSelectorDisabled && "cursor-not-allowed opacity-50"
                   )}
                 >
-                  <InfinityIcon className="size-3.5 text-zinc-400" />
+                  <HugeiconsIcon
+                    icon={Infinity01Icon}
+                    size={13}
+                    strokeWidth={1.65}
+                    className="text-neutral-400"
+                    aria-hidden
+                  />
                   <span>{currentModeLabel}</span>
-                  {modeSelectorDisabled && (
-                    <span className="text-[10px] font-normal text-zinc-400">
-                      (Unavailable)
-                    </span>
-                  )}
                 </div>
               )}
 

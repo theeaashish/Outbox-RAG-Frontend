@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId } from "react";
-import { RiArrowDownSLine, RiFileTextLine } from "@remixicon/react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowDown01Icon, File01Icon } from "@hugeicons/core-free-icons";
 import { cx } from "@repo/ui";
 import type { ChatSource } from "@/features/chat";
 
@@ -66,16 +67,22 @@ export function SourcesTrigger({
       aria-expanded={open}
       aria-controls={panelId}
       onClick={onToggle}
-      className="group inline-flex h-6.5 cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-200/80 bg-zinc-50/70 px-2.5 py-1 text-[11px] font-medium text-zinc-600 transition-colors hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60 dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/80 dark:hover:text-zinc-200 dark:focus-visible:ring-accent-400/60"
+      className="group inline-flex h-6.5 cursor-pointer items-center gap-1.5 rounded-full bg-black/[0.04] px-2.5 text-[11.5px] font-medium text-neutral-600 transition-colors hover:bg-black/[0.07] hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-400/60 dark:bg-white/[0.06] dark:text-neutral-400 dark:hover:bg-white/[0.1] dark:hover:text-neutral-100"
     >
-      <RiFileTextLine
-        className="size-3.5 text-zinc-400 transition-colors group-hover:text-zinc-600 dark:text-zinc-500 dark:group-hover:text-zinc-300"
+      <HugeiconsIcon
+        icon={File01Icon}
+        size={13}
+        strokeWidth={1.65}
+        className="text-neutral-400 transition-colors group-hover:text-neutral-600 dark:text-neutral-500 dark:group-hover:text-neutral-300"
         aria-hidden
       />
       <span className="tabular-nums">{label}</span>
-      <RiArrowDownSLine
+      <HugeiconsIcon
+        icon={ArrowDown01Icon}
+        size={13}
+        strokeWidth={1.75}
         className={cx(
-          "size-3.5 text-zinc-400 transition-transform duration-200 ease-out group-hover:text-zinc-600 dark:text-zinc-500 dark:group-hover:text-zinc-300",
+          "text-neutral-400 transition-transform duration-200 ease-out group-hover:text-neutral-600 dark:text-neutral-500 dark:group-hover:text-neutral-300",
           open && "rotate-180"
         )}
         aria-hidden
@@ -127,7 +134,7 @@ export function SourcesPanel({
       )}
     >
       <div className="overflow-hidden">
-        <ul className="mt-2 flex flex-col gap-1 rounded-xl border border-zinc-200/80 bg-zinc-50/60 p-2 dark:border-zinc-800 dark:bg-zinc-900/50">
+        <ul className="mt-2 flex flex-col gap-1 rounded-[12px] bg-black/[0.03] p-1.5 dark:bg-white/[0.04]">
           {sources.map((source) => (
             <SourceRow
               key={`${source.citation}-${source.document_id ?? source.document_name}-${source.chunk_index}`}
@@ -164,33 +171,34 @@ function SourceRow({
     <li
       id={targetId}
       className={cx(
-        "flex items-center gap-2 rounded-lg bg-white/70 px-2.5 py-1.5 text-xs ring-1 ring-zinc-200/60 transition-all duration-300 dark:bg-zinc-900/80 dark:ring-zinc-800",
-        isHighlighted &&
-          "bg-accent-50/70 ring-2 ring-accent-500/80 dark:bg-accent-950/40 dark:ring-accent-400"
+        "flex items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-xs transition-colors duration-200",
+        isHighlighted
+          ? "bg-accent-500/[0.1] dark:bg-accent-400/[0.15]"
+          : "bg-white dark:bg-[#1a1a1a]"
       )}
     >
       <span
         className={cx(
-          "shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold transition-colors",
+          "shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium tabular-nums transition-colors",
           isHighlighted
             ? "bg-accent-600 text-white dark:bg-accent-500 dark:text-white"
-            : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
+            : "bg-black/[0.045] text-neutral-600 dark:bg-white/[0.08] dark:text-neutral-300"
         )}
       >
-        [{source.citation}]
+        {source.citation}
       </span>
       <span
-        className="min-w-0 flex-1 truncate font-medium text-zinc-700 dark:text-zinc-300"
+        className="min-w-0 flex-1 truncate font-medium text-neutral-800 dark:text-neutral-200"
         title={source.document_name}
       >
         {source.document_name}
       </span>
       {pageText ? (
-        <span className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+        <span className="shrink-0 text-[11px] font-normal tabular-nums text-neutral-500 dark:text-neutral-400">
           {pageText}
         </span>
       ) : (
-        <span className="shrink-0 text-[10px] tabular-nums text-zinc-400 dark:text-zinc-500">
+        <span className="shrink-0 text-[11px] tabular-nums text-neutral-500 dark:text-neutral-400">
           Chunk {source.chunk_index + 1}
         </span>
       )}
@@ -212,11 +220,11 @@ export function MatchScoreBadge({
   return (
     <span
       className={cx(
-        "shrink-0 rounded-full border border-zinc-200/80 bg-zinc-50 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-zinc-600 dark:border-zinc-700/80 dark:bg-zinc-800 dark:text-zinc-300",
+        "shrink-0 rounded-full bg-black/[0.045] px-2 py-0.5 text-[11px] font-medium tabular-nums text-neutral-600 dark:bg-white/[0.08] dark:text-neutral-300",
         className
       )}
     >
-      {match}% match
+      {match}%
     </span>
   );
 }
