@@ -75,7 +75,6 @@ export function ChatFrame({
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rafRef = useRef<number | null>(null);
   const phaseRef = useRef<PanelPhase>("idle");
-  phaseRef.current = phase;
 
   const knowledgeBaseId = project?.knowledgeBaseId;
   const visible = Boolean(open && knowledgeBaseId);

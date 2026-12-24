@@ -7,7 +7,7 @@ import {
   Delete02Icon,
   MoreHorizontalIcon,
 } from "@hugeicons/core-free-icons";
-import { RiDeleteBinLine } from "@remixicon/react";
+
 import {
   ActionDialog,
   DropdownMenu,
@@ -17,8 +17,11 @@ import {
   DropdownMenuTrigger,
 } from "@repo/ui";
 import { ChatFrame } from "./chat-frame";
-import { ConversationChat } from "@/app/(dashboard)/_components/conversation-chat";
-import { useDashboardProjects } from "@/app/(dashboard)/_components/sidebar/sidebar-data-provider";
+import {
+  ConversationChat,
+  type ConversationChatProps,
+} from "@/app/(dashboard)/_components/conversation-chat";
+import { useProjectActions } from "@/app/(dashboard)/_components/sidebar/sidebar-data-provider";
 
 interface ProjectSummary {
   id: string;
@@ -26,7 +29,10 @@ interface ProjectSummary {
   knowledgeBaseId?: string;
 }
 
-interface DashboardWorkspaceProps {
+interface DashboardWorkspaceProps extends Pick<
+  ConversationChatProps,
+  "chatHistory"
+> {
   conversationId: string;
   project?: ProjectSummary;
   sessionTitle?: string;
@@ -36,8 +42,9 @@ export function DashboardWorkspace({
   conversationId,
   project,
   sessionTitle,
+  chatHistory,
 }: DashboardWorkspaceProps) {
-  const { openNewChat, deleteChat } = useDashboardProjects();
+  const { openNewChat, deleteChat } = useProjectActions();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -46,12 +53,10 @@ export function DashboardWorkspace({
   async function handleDeleteChat() {
     if (!project || isDeleting) return;
     setIsDeleting(true);
-    try {
-      await deleteChat(project.id, conversationId);
-      setDeleteDialogOpen(false);
-    } finally {
-      setIsDeleting(false);
-    }
+    await deleteChat(project.id, conversationId).finally(() =>
+      setIsDeleting(false)
+    );
+    setDeleteDialogOpen(false);
   }
 
   return (
@@ -117,6 +122,7 @@ export function DashboardWorkspace({
     >
       <ConversationChat
         key={conversationId}
+        chatHistory={chatHistory}
         conversationId={conversationId}
         project={project}
       />
@@ -136,7 +142,7 @@ export function DashboardWorkspace({
             ? This will permanently remove all messages in this conversation.
           </>
         }
-        icon={RiDeleteBinLine}
+        icon={<HugeiconsIcon icon={Delete02Icon} size={18} aria-hidden />}
         iconVariant="destructive"
         confirmText="Delete chat"
         confirmVariant="danger"

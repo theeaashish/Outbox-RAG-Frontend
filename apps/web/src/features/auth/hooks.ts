@@ -9,7 +9,9 @@ import {
 } from "@tanstack/react-query";
 import { getCurrentUser, login, logout, logoutAll, register } from "./api";
 import { authKeys } from "./keys";
-import type { AuthStatus, LoginInput, RegisterInput } from "./types";
+import type { User, AuthStatus, LoginInput, RegisterInput } from "./types";
+
+export const WorkspaceUserContext = createContext<User | null>(null);
 
 export const AuthQueryClientContext = createContext<QueryClient | undefined>(
   undefined
@@ -27,12 +29,15 @@ function useAuthQueryClient() {
  * - isAnonymous: boolean (null)
  * - isAuthenticated: boolean (User object present)
  */
-export function useCurrentUser() {
+export function useCurrentUser(initialUser?: User) {
   const queryClient = useAuthQueryClient();
   const query = useQuery(
     {
       queryKey: authKeys.currentUser(),
       queryFn: ({ signal }) => getCurrentUser({ signal }),
+      initialData: initialUser,
+      refetchOnMount: (query) =>
+        !initialUser || query.state.data !== initialUser,
       staleTime: 0,
       refetchOnWindowFocus: true,
     },
@@ -50,7 +55,11 @@ export function useCurrentUser() {
       : "anonymous";
 
   return {
-    ...query,
+    isError: query.isError,
+    error: query.error,
+    isFetchedAfterMount: query.isFetchedAfterMount,
+    isFetching: query.isFetching,
+    refetch: query.refetch,
     user: query.data ?? null,
     status,
     isUnknown,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -11,7 +11,7 @@ import {
   FolderOpenIcon,
   MoreHorizontalIcon,
 } from "@hugeicons/core-free-icons";
-import { RiDeleteBinLine } from "@remixicon/react";
+
 import {
   ActionDialog,
   DropdownMenu,
@@ -22,7 +22,7 @@ import {
   Skeleton,
   cx,
 } from "@repo/ui";
-import { usePathname } from "next/navigation";
+
 import { projectPath } from "@/app/(dashboard)/_lib/project-path";
 import {
   useConversation,
@@ -34,7 +34,8 @@ interface SessionRowProps {
   session: ChatSession;
   selected: boolean;
   onNavigate?: () => void;
-  onDelete: (sessionId: string) => void;
+  projectId: string;
+  onDelete: (projectId: string, sessionId: string) => void;
 }
 
 function SessionRow({
@@ -42,6 +43,7 @@ function SessionRow({
   selected,
   onNavigate,
   onDelete,
+  projectId,
 }: SessionRowProps) {
   const href = session.href;
   if (!href) return null;
@@ -107,7 +109,7 @@ function SessionRow({
           >
             <DropdownMenuItem
               variant="destructive"
-              onClick={() => onDelete(session.id)}
+              onClick={() => onDelete(projectId, session.id)}
               className="cursor-pointer gap-2 rounded-lg text-xs text-rose-600 focus:bg-rose-500/[0.08] focus:text-rose-700 dark:text-rose-400 dark:focus:bg-rose-500/[0.14] dark:focus:text-rose-300"
             >
               <HugeiconsIcon
@@ -126,6 +128,8 @@ function SessionRow({
 }
 
 interface ProjectNodeProps {
+  selected: boolean;
+  expanded: boolean;
   project: ProjectItem;
   query: string;
   collapsed: boolean;
@@ -137,7 +141,9 @@ interface ProjectNodeProps {
   onDeleteProject?: (projectId: string) => Promise<void>;
 }
 
-export function ProjectNode({
+export const ProjectNode = memo(function ProjectNode({
+  selected,
+  expanded: folderOpen,
   project,
   query,
   collapsed,
@@ -149,12 +155,12 @@ export function ProjectNode({
   onDeleteProject,
 }: ProjectNodeProps) {
   const href = projectPath(project.id);
-  const selected = usePathname() === href;
+
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const sessions = project.sessions ?? [];
-  const expanded = query ? sessions.length > 0 : Boolean(project.expanded);
+  const expanded = query ? sessions.length > 0 : folderOpen;
 
   const folderIcon = expanded ? FolderOpenIcon : Folder01Icon;
 
@@ -166,9 +172,8 @@ export function ProjectNode({
       setDeleteDialogOpen(false);
     } catch {
       // Handled in provider toast
-    } finally {
-      setIsDeleting(false);
     }
+    setIsDeleting(false);
   };
 
   return (
@@ -334,7 +339,7 @@ export function ProjectNode({
             project along with all its chats and uploaded documents.
           </>
         }
-        icon={RiDeleteBinLine}
+        icon={<HugeiconsIcon icon={Delete02Icon} size={18} aria-hidden />}
         iconVariant="destructive"
         confirmText="Delete project"
         confirmVariant="danger"
@@ -364,7 +369,7 @@ export function ProjectNode({
         ))}
     </div>
   );
-}
+});
 
 type SessionListProps = Pick<
   ProjectNodeProps,
@@ -386,7 +391,8 @@ function SessionList({
           session={session}
           selected={session.id === activeSessionId}
           onNavigate={onNavigateSession}
-          onDelete={(sessionId) => onDeleteSession(project.id, sessionId)}
+          projectId={project.id}
+          onDelete={onDeleteSession}
         />
       ))}
     </div>

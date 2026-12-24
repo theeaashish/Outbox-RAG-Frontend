@@ -31,7 +31,6 @@ export interface ProjectItem {
   description?: string;
   knowledgeBaseId: string;
   knowledgeBase?: KnowledgeBaseFile[];
-  expanded?: boolean;
   sessions?: ChatSession[];
 }
 

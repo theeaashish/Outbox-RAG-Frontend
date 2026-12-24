@@ -12,6 +12,7 @@
     "format:fix": "prettier --write .",
     "test": "bun test src next.config.test.ts",
     "test:landing-browser": "node --test tests/landing.browser.mjs",
+    "test:dashboard-browser": "node --test tests/dashboard.browser.mjs",
     "test:history-browser": "node --test tests/history.browser.mjs",
     "test:project-chats-browser": "node --test tests/project-chats.browser.mjs",
     "typecheck": "bun ../../node_modules/@typescript/native/bin/tsc --noEmit"
@@ -23,7 +24,7 @@
     "@repo/database": "workspace:*",
     "@repo/env": "workspace:*",
     "@repo/ui": "workspace:*",
-    "@streamdown/code": "^1.1.1",
+    "@streamdown/code": "^2.0.2",
     "@tanstack/ai-client": "0.32.1",
     "@tanstack/ai-react": "0.27.0",
     "@tanstack/react-query": "^5.102.8",
@@ -35,7 +36,7 @@
     "react-dropzone": "^20.1.4",
     "react-hook-form": "^7.86.0",
     "sonner": "^2.0.8",
-    "streamdown": "^2.6.0",
+    "streamdown": "^2.8.4",
     "zod": "^4.4.3"
   },
   "devDependencies": {

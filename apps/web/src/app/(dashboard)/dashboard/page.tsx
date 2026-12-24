@@ -10,7 +10,10 @@ import {
   DEFAULT_EFFORT,
   type ComposerSubmitData,
 } from "@/components/ai-chat";
-import { ChatWelcome } from "@/app/(dashboard)/_components/chat-welcome";
+import {
+  ChatWelcome,
+  type ChatWelcomeProject,
+} from "@/app/(dashboard)/_components/chat-welcome";
 import { DashboardHeader } from "@/app/(dashboard)/_components/dashboard-header";
 import { ChatFrame } from "@/app/(dashboard)/_components/chat-frame";
 import {
@@ -18,7 +21,10 @@ import {
   newProjectPath,
   projectsPath,
 } from "@/app/(dashboard)/_lib/project-path";
-import { useDashboardProjects } from "@/app/(dashboard)/_components/sidebar/sidebar-data-provider";
+import {
+  useDashboardProjects,
+  useProjectActions,
+} from "@/app/(dashboard)/_components/sidebar/sidebar-data-provider";
 import { useComposerModel } from "@/app/(dashboard)/_hooks/use-composer-model";
 
 export default function DashboardPage() {
@@ -72,74 +78,11 @@ function DashboardPageContent() {
     projectsLoading,
     projectsError,
     retryProjects,
-    createChat,
   } = useDashboardProjects();
-  const { model, setModel, modelOptions, isLoadingModels } = useComposerModel();
-  const [draft, setDraft] = useState("");
-
-  const [isCreatingChat, startChatTransition] = useTransition();
-  const creatingChat = useRef(false);
-
   const project = projects.find(({ id }) => id === activeProjectId);
-
-  function handleProjectChange(nextProjectId: string) {
-    if (!nextProjectId || nextProjectId === project?.id) return;
-    router.replace(newChatPath(nextProjectId), {
-      scroll: false,
-    });
-  }
-
-  function sendFirstMessage(data: ComposerSubmitData) {
-    if (!project || creatingChat.current || isCreatingChat) return;
-
-    creatingChat.current = true;
-    startChatTransition(async () => {
-      try {
-        if (await createChat(project.id, data)) setDraft("");
-      } finally {
-        creatingChat.current = false;
-      }
-    });
-  }
-
   let content;
   if (project) {
-    content = (
-      <ChatWelcome
-        project={project}
-        hidePrompts={isCreatingChat || !!draft}
-        onPrompt={setDraft}
-      >
-        <AiChatComposer
-          value={draft}
-          onChange={setDraft}
-          model={model}
-          onModelChange={setModel}
-          models={modelOptions}
-          modelSelectorDisabled={isLoadingModels}
-          effort={DEFAULT_EFFORT}
-          effortSelectorDisabled
-          mode="agent"
-          modeSelectorDisabled
-          project={project}
-          projects={projects}
-          onProjectChange={handleProjectChange}
-          projectSelectorDisabled={isCreatingChat}
-          placeholder="Ask me anything"
-          disabled={isCreatingChat}
-          onSubmit={sendFirstMessage}
-          onCancel={() => undefined}
-        />
-        {isCreatingChat && (
-          <p
-            className="mt-2 px-2 text-xs text-zinc-600 dark:text-zinc-400"
-            role="status"
-          >
-            Opening your chat…
-          </p>
-        )}
-      </ChatWelcome>
-    );
+    content = <NewChatComposer project={project} projects={projects} />;
   } else if (projectsLoading) {
     return <DashboardLoadingShell />;
   } else if (projectsError) {
@@ -197,5 +140,77 @@ function DashboardPageContent() {
     <ChatFrame project={project} title={project ? "New chat" : "Get started"}>
       {content}
     </ChatFrame>
+  );
+}
+
+function NewChatComposer({
+  project,
+  projects,
+}: {
+  project: ChatWelcomeProject;
+  projects: ChatWelcomeProject[];
+}) {
+  const router = useRouter();
+  const { createChat } = useProjectActions();
+  const { model, setModel, modelOptions, isLoadingModels } = useComposerModel();
+  const [draft, setDraft] = useState("");
+
+  const [isCreatingChat, startChatTransition] = useTransition();
+  const creatingChat = useRef(false);
+
+  function handleProjectChange(nextProjectId: string) {
+    if (!nextProjectId || nextProjectId === project.id) return;
+    router.replace(newChatPath(nextProjectId), {
+      scroll: false,
+    });
+  }
+
+  function sendFirstMessage(data: ComposerSubmitData) {
+    if (creatingChat.current || isCreatingChat) return;
+
+    creatingChat.current = true;
+    startChatTransition(async () => {
+      const created = await createChat(project.id, data).finally(() => {
+        creatingChat.current = false;
+      });
+      if (created) setDraft("");
+    });
+  }
+
+  return (
+    <ChatWelcome
+      project={project}
+      hidePrompts={isCreatingChat || !!draft}
+      onPrompt={setDraft}
+    >
+      <AiChatComposer
+        value={draft}
+        onChange={setDraft}
+        model={model}
+        onModelChange={setModel}
+        models={modelOptions}
+        modelSelectorDisabled={isLoadingModels}
+        effort={DEFAULT_EFFORT}
+        effortSelectorDisabled
+        mode="agent"
+        modeSelectorDisabled
+        project={project}
+        projects={projects}
+        onProjectChange={handleProjectChange}
+        projectSelectorDisabled={isCreatingChat}
+        placeholder="Ask me anything"
+        disabled={isCreatingChat}
+        onSubmit={sendFirstMessage}
+        onCancel={() => undefined}
+      />
+      {isCreatingChat && (
+        <p
+          className="mt-2 px-2 text-xs text-zinc-600 dark:text-zinc-400"
+          role="status"
+        >
+          Opening your chat…
+        </p>
+      )}
+    </ChatWelcome>
   );
 }

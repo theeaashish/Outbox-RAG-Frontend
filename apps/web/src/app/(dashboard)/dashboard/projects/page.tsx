@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useQueries } from "@tanstack/react-query";
+
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { Button, cx } from "@repo/ui";
-import { documentListOptions } from "@/features/documents";
+import { useProjectDocumentSummary } from "@/features/documents";
 import { useProjects } from "@/features/projects";
 import { DashboardHeader } from "@/app/(dashboard)/_components/dashboard-header";
 import {
@@ -27,7 +27,6 @@ import {
 } from "@/app/(dashboard)/_lib/project-path";
 
 const PAGE_SIZE = 8;
-const RECENT_LIMIT = 6;
 
 export default function ProjectsPage() {
   const { data: projects = [], isLoading, isError, refetch } = useProjects();
@@ -58,32 +57,20 @@ export default function ProjectsPage() {
     [filtered, current]
   );
 
-  // The API lists PDFs per knowledge base. Bound requests to the visible folders.
-  const queries = useQueries({
-    queries: visible.map((project) =>
-      documentListOptions(project.knowledge_base_id)
-    ),
-  });
-  const recent = useMemo(
-    () =>
-      queries
-        .flatMap(
-          (q, index) =>
-            q.data?.results.map((document) => ({
-              document,
-              project: visible[index],
-            })) ?? []
-        )
-        .sort(
-          (a, b) =>
-            Date.parse(b.document.created_at) -
-            Date.parse(a.document.created_at)
-        )
-        .slice(0, RECENT_LIMIT),
-    [queries, visible]
+  const summary = useProjectDocumentSummary(
+    visible.map((project) => project.id)
   );
-  const loadingFiles = queries.some((q) => q.isLoading);
-  const failed = queries.filter((q) => q.isError);
+  const recent = useMemo(() => {
+    const byKnowledgeBase = new Map(
+      visible.map((project) => [project.knowledge_base_id, project])
+    );
+    return (
+      summary.data?.recent.map((document) => ({
+        document,
+        project: byKnowledgeBase.get(document.knowledge_base_id),
+      })) ?? []
+    );
+  }, [summary.data, visible]);
   return (
     <>
       <DashboardHeader
@@ -188,8 +175,9 @@ export default function ProjectsPage() {
                       : "divide-y divide-black/[0.05] dark:divide-white/[0.06]"
                   }
                 >
-                  {visible.map((project, i) => {
-                    const count = queries[i]?.data?.results.length;
+                  {visible.map((project) => {
+                    const count =
+                      summary.data?.counts[project.knowledge_base_id];
                     return (
                       <li key={project.id} className="min-w-0">
                         <Link
@@ -211,7 +199,7 @@ export default function ProjectsPage() {
                             </span>
                             <span className={cx("truncate text-xs", muted)}>
                               {count === undefined
-                                ? queries[i]?.isError
+                                ? summary.isError || summary.isSuccess
                                   ? "PDF count unavailable"
                                   : "Checking PDFs…"
                                 : count === 1
@@ -263,19 +251,17 @@ export default function ProjectsPage() {
                       : "Recent PDFs"}
                   </SectionTitle>
                 </div>
-                {failed.length > 0 && (
-                  <Retry
-                    onClick={() => failed.forEach((q) => void q.refetch())}
-                  >
+                {summary.isError && (
+                  <Retry onClick={() => void summary.refetch()}>
                     Some PDFs couldn’t be loaded.
                   </Retry>
                 )}
                 {recent.length > 0 ? (
                   <DocumentList grid={grid} files={recent} />
-                ) : loadingFiles ? (
+                ) : summary.isLoading ? (
                   <DocumentListSkeleton count={4} grid={grid} />
                 ) : (
-                  !failed.length && (
+                  !summary.isError && (
                     <p className={cx("text-[13px]", muted)}>
                       Upload a PDF in a project to see it here.
                     </p>

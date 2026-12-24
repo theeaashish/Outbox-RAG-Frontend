@@ -2,19 +2,24 @@
 
 import type { ComponentProps } from "react";
 import { useConversationSearch } from "@/features/conversations";
+import { projectPath } from "../../_lib/project-path";
 import { ProjectNode } from "./project-node";
 import { filterProjects, type ProjectItem } from "./sidebar-data";
 
 type SidebarProjectsProps = Omit<
   ComponentProps<typeof ProjectNode>,
-  "project"
+  "project" | "selected" | "expanded"
 > & {
   projects: ProjectItem[];
+  expandedProjectIds: ReadonlySet<string>;
+  pathname?: string;
   activeProjectId: string | null;
 };
 
 export function SidebarProjects({
   projects,
+  expandedProjectIds,
+  pathname,
   activeProjectId,
   activeSessionId,
   query,
@@ -30,6 +35,8 @@ export function SidebarProjects({
         <ProjectNode
           key={project.id}
           project={project}
+          selected={pathname === projectPath(project.id)}
+          expanded={expandedProjectIds.has(project.id)}
           query={term}
           collapsed={collapsed}
           activeSessionId={

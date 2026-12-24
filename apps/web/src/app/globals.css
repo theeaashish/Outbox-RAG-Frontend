@@ -1,8 +1,57 @@
 @import "tailwindcss";
+@import "streamdown/styles.css";
 @import "@repo/ui/globals.css";
 @source "../../../../packages/ui";
 @source "../../node_modules/streamdown/dist/*.js";
 @source "../../node_modules/@streamdown/code/dist/*.js";
+
+.chat-markdown [data-streamdown="table-wrapper"] {
+  container-type: inline-size;
+}
+
+.chat-markdown [data-streamdown="table"] :is(th, td) {
+  padding-inline: 0.625rem;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+/* Keep long rows readable when there isn't room for side-by-side columns. */
+@utility chat-table-stack {
+  & thead {
+    @apply sr-only;
+  }
+
+  & tbody tr {
+    display: block;
+    padding-block: 0.375rem;
+  }
+
+  & td {
+    display: block;
+    padding-block: 0.25rem;
+    text-align: start;
+  }
+
+  & td[data-label]::before {
+    content: attr(data-label) / "";
+    display: block;
+    color: color-mix(in srgb, currentColor 76%, transparent);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  & td[data-label="#"]::before {
+    display: inline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sd-animate],
+  [data-sd-animate-marker]::marker {
+    animation: none;
+  }
+}
 
 html {
   scroll-padding-block-start: 3.5rem;

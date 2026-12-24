@@ -30,7 +30,16 @@ function HistoryFixture() {
       status: "streaming",
       sources: [],
       createdAt: "",
-      content: "Streaming " + "token ".repeat(tokens),
+      content: [
+        "Streaming " + "token ".repeat(tokens),
+        "",
+        "| # | **Topic** | Review question |",
+        "| --- | --- | --- |",
+        ...Array.from(
+          { length: 16 },
+          (_, i) => `| ${i + 1} | Join ${i + 1} | Which rows match? |`
+        ),
+      ].join("\n"),
     });
   return (
     <>

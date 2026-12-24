@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useChat, type UIMessage } from "@tanstack/ai-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -20,6 +27,7 @@ import {
   createAgUiChatConnection,
   mapBackendMessagesToUiMessages,
   mapUiMessagesToChatMessages,
+  mapSavedMessage,
   observeCustomEvent,
   observeRunEvent,
   type AgUiRunFence,
@@ -60,14 +68,10 @@ export function useChatComposer({
   const [initialMessages] = useState(() =>
     mapBackendMessagesToUiMessages(history)
   );
-  const historyByMessageId = useMemo(
-    () => new Map(history.map((message) => [message.id, message])),
-    [history]
-  );
-
   const { model, setModel, modelOptions, isLoadingModels, shouldSendModel } =
     useComposerModel();
-  const [draft, setDraft] = useState("");
+  const [baseMessages, setBaseMessages] = useState<UIMessage[]>();
+  const [discardProvisional, setDiscardProvisional] = useState(false);
 
   const [effort, setEffort] = useState(DEFAULT_EFFORT);
   const [mode, setMode] = useState<ComposerMode>("agent");
@@ -101,6 +105,7 @@ export function useChatComposer({
       run.error = new Error("Invalid AG-UI protocol event");
       setSources([]);
       setActiveAssistantId(null);
+      setDiscardProvisional(true);
       setSettlement("reconciling");
       stopRef.current();
     },
@@ -176,12 +181,15 @@ export function useChatComposer({
   });
 
   const messagesRef = useRef(uiMessages);
-  messagesRef.current = uiMessages;
-  stopRef.current = stop;
+  useLayoutEffect(() => {
+    messagesRef.current = uiMessages;
+    stopRef.current = stop;
+  }, [uiMessages, stop]);
 
   const settleRun = useCallback(
     async (run: ActiveRun) => {
-      if (!isCurrentRun(run) || !mountedRef.current) return;
+      if (!isCurrentRun(run)) return;
+      if (!mountedRef.current) return;
 
       const stopped = run.stopRequested || run.terminal?.type === "cancelled";
       const finished = run.terminal?.type === "finished" && !stopped;
@@ -207,20 +215,24 @@ export function useChatComposer({
         setMessages(run.baseMessages);
         activeRunRef.current = null;
         setActiveAssistantId(null);
+        setBaseMessages(undefined);
         setSettlement("idle");
         return;
       }
 
+      setDiscardProvisional(!finished);
       setSettlement(stopped ? "stopping" : "reconciling");
 
       try {
         const canonicalHistory = await reconcileHistory();
-        if (!isCurrentRun(run) || !mountedRef.current) return;
+        if (!isCurrentRun(run)) return;
+        if (!mountedRef.current) return;
 
         setMessages(mapBackendMessagesToUiMessages(canonicalHistory));
         setSources([]);
         activeRunRef.current = null;
         setActiveAssistantId(null);
+        setBaseMessages(undefined);
         setSettlement("idle");
 
         void queryClient.invalidateQueries({
@@ -229,7 +241,8 @@ export function useChatComposer({
           refetchType: "none",
         });
       } catch {
-        if (!isCurrentRun(run) || !mountedRef.current) return;
+        if (!isCurrentRun(run)) return;
+        if (!mountedRef.current) return;
 
         setMessages(run.baseMessages);
         activeRunRef.current = null;
@@ -241,6 +254,7 @@ export function useChatComposer({
           message: HISTORY_SYNC_ERROR,
           reconcile: true,
         });
+        setBaseMessages(undefined);
         setSettlement("idle");
         toast.error(HISTORY_SYNC_ERROR);
       }
@@ -271,7 +285,8 @@ export function useChatComposer({
       };
 
       activeRunRef.current = run;
-      setDraft("");
+      setBaseMessages(run.baseMessages);
+      setDiscardProvisional(false);
       setSources([]);
       setActiveAssistantId(null);
       setFailure(null);
@@ -309,6 +324,7 @@ export function useChatComposer({
     run.phase = "stopping";
     setSources([]);
     setActiveAssistantId(null);
+    setDiscardProvisional(true);
     setSettlement("stopping");
     stop();
   }, [stop]);
@@ -342,13 +358,18 @@ export function useChatComposer({
               ? "error"
               : "idle";
 
-  const run = activeRunRef.current;
-  const discardProvisional =
-    run &&
-    settlement !== "idle" &&
-    (run.stopRequested || run.terminal?.type !== "finished");
-  const visibleMessages = discardProvisional ? run.baseMessages : uiMessages;
-  const baseMessages = run?.baseMessages;
+  const visibleMessages =
+    discardProvisional && baseMessages ? baseMessages : uiMessages;
+  const savedMessages = useMemo(
+    () =>
+      new Map(
+        history.map((message) => [
+          message.id,
+          mapSavedMessage(message, conversationId),
+        ])
+      ),
+    [history, conversationId]
+  );
   const committedMessageIds = useMemo(
     () => baseMessages && new Set(baseMessages.map((message) => message.id)),
     [baseMessages]
@@ -358,23 +379,22 @@ export function useChatComposer({
     () =>
       mapUiMessagesToChatMessages(visibleMessages, conversationId, {
         committedMessageIds,
+        savedMessages,
         activeAssistantId,
         activeSources: sources,
-        historyByMessageId,
       }),
     [
       activeAssistantId,
       committedMessageIds,
+      savedMessages,
       conversationId,
-      historyByMessageId,
+
       sources,
       visibleMessages,
     ]
   );
 
   return {
-    draft,
-    setDraft,
     model,
     setModel,
     effort,

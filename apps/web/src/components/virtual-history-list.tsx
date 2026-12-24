@@ -27,7 +27,9 @@ interface HistoryListProps<T> {
   pagination?: ReversePagination;
   label: string;
   className?: string;
+  contentWrapperClassName?: string;
   contentClassName?: string;
+  footer?: ReactNode;
   listRef?: Ref<HistoryListHandle>;
   onAtBottomChange?: (atBottom: boolean) => void;
   estimatedHeight?: number;
@@ -60,7 +62,9 @@ export function VirtualHistoryList<T extends { id: string }>({
   pagination,
   label,
   className,
+  contentWrapperClassName,
   contentClassName,
+  footer,
   listRef,
   onAtBottomChange,
   estimatedHeight = 120,
@@ -172,54 +176,57 @@ export function VirtualHistoryList<T extends { id: string }>({
       className={className}
       style={{ overflowY: "auto", overflowAnchor: "none" }}
     >
-      <div
-        ref={list.containerRef}
-        role="list"
-        className={contentClassName}
-        style={{ position: "relative" }}
-      >
-        {rows.map(({ index, key, size }) => {
-          const item =
-            index < older.length
-              ? older[index]!
-              : recent[index - older.length]!;
-          const evicted = "evictedCursor" in item;
-          return (
-            <div
-              key={key}
-              data-index={index}
-              ref={list.measureElement}
-              role="listitem"
-              aria-posinset={index + 1}
-              aria-setsize={count}
-              // Hold the measured height while the page is in flight.
-              style={{
-                position: "absolute",
-                width: "100%",
-                height: evicted ? size : undefined,
-              }}
-            >
-              {!evicted ? (
-                renderItem(item)
-              ) : (
-                <div className="flex h-full items-center justify-center text-xs text-zinc-500">
-                  {missing === item &&
-                  pagination?.failedCursor === item.evictedCursor ? (
-                    <button type="button" onClick={pagination?.retry}>
-                      Retry loading messages
-                    </button>
-                  ) : (
-                    <span
-                      aria-label="Loading message"
-                      className="h-3 w-2/3 animate-pulse rounded bg-zinc-100 dark:bg-zinc-800"
-                    />
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })}
+      <div className={contentWrapperClassName}>
+        <div
+          ref={list.containerRef}
+          role="list"
+          className={contentClassName}
+          style={{ position: "relative" }}
+        >
+          {rows.map(({ index, key, size }) => {
+            const item =
+              index < older.length
+                ? older[index]!
+                : recent[index - older.length]!;
+            const evicted = "evictedCursor" in item;
+            return (
+              <div
+                key={key}
+                data-index={index}
+                ref={list.measureElement}
+                role="listitem"
+                aria-posinset={index + 1}
+                aria-setsize={count}
+                // Hold the measured height while the page is in flight.
+                style={{
+                  position: "absolute",
+                  width: "100%",
+                  height: evicted ? size : undefined,
+                }}
+              >
+                {!evicted ? (
+                  renderItem(item)
+                ) : (
+                  <div className="flex h-full items-center justify-center text-xs text-zinc-500">
+                    {missing === item &&
+                    pagination?.failedCursor === item.evictedCursor ? (
+                      <button type="button" onClick={pagination?.retry}>
+                        Retry loading messages
+                      </button>
+                    ) : (
+                      <span
+                        aria-label="Loading message"
+                        className="h-3 w-2/3 animate-pulse rounded bg-zinc-100 dark:bg-zinc-800"
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
+      {footer}
     </div>
   );
 }

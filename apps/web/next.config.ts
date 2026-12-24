@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import type { NextConfig } from "next";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 
@@ -5,7 +6,7 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@repo/ui", "@repo/database", "@repo/env"],
   reactCompiler: true,
   turbopack: {
-    root: "../../",
+    root: resolve(__dirname, "../.."),
   },
 };
 

@@ -90,14 +90,14 @@ export function mapUiMessagesToChatMessages(
   conversationId: string,
   {
     committedMessageIds,
+    savedMessages,
     activeAssistantId,
     activeSources,
-    historyByMessageId,
   }: {
+    savedMessages: ReadonlyMap<string, ChatMessage>;
     committedMessageIds?: ReadonlySet<string>;
     activeAssistantId: string | null;
     activeSources: ChatSource[];
-    historyByMessageId: ReadonlyMap<string, Message>;
   }
 ): ChatMessage[] {
   const isProvisionalAssistant = (message: UIMessage) =>
@@ -108,6 +108,12 @@ export function mapUiMessagesToChatMessages(
     activeAssistantId ?? messages.find(isProvisionalAssistant)?.id;
 
   return messages.flatMap((message) => {
+    // Reuse canonical history across token updates. Live messages, including
+    // the provisional assistant during reconciliation, still use their parts.
+    const saved = savedMessages.get(message.id);
+    if (saved && !isProvisionalAssistant(message)) {
+      return saved.role === "assistant" && !saved.content ? [] : [saved];
+    }
     const content = message.parts
       .filter((part) => part.type === "text")
       .map((part) => part.content)
@@ -133,12 +139,10 @@ export function mapUiMessagesToChatMessages(
         createdAt: (message.createdAt ?? new Date()).toISOString(),
         status: isStreaming ? ("streaming" as const) : ("complete" as const),
         conversationId,
-        sources: isStreaming
-          ? message.id === currentAssistantId
+        sources:
+          isStreaming && message.id === currentAssistantId
             ? activeSources
-            : NO_SOURCES
-          : (historyByMessageId.get(message.id)?.sources ?? NO_SOURCES),
-        feedback: historyByMessageId.get(message.id)?.feedback,
+            : NO_SOURCES,
       },
     ];
   });

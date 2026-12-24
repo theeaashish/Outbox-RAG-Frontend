@@ -137,6 +137,20 @@ test("virtual history anchors cursor pages and follows only pinned streams", asy
   await viewport.getByText(/^Streaming /).waitFor();
   await bottom();
   assert.equal(await sources.getAttribute("aria-expanded"), "true");
+  const table = viewport.getByRole("table");
+  await table.waitFor();
+  assert.equal(await table.locator("tbody tr").count(), 16);
+  assert.equal(
+    await table.locator("td").nth(1).getAttribute("data-label"),
+    "Topic"
+  );
+  const { height: tableHeight, containerHeight } = await table.evaluate(
+    (el) => ({
+      height: el.offsetHeight,
+      containerHeight: el.parentElement.clientHeight,
+    })
+  );
+  assert.ok(tableHeight > 300 && containerHeight >= tableHeight);
   const height = await viewport.evaluate((el) => el.scrollHeight);
   await page.getByText("Stream", { exact: true }).click();
   await settle();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useContext, useCallback, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -25,12 +25,15 @@ import {
   Skeleton,
   ThemeToggle,
   cx,
-  useMediaQuery,
 } from "@repo/ui";
 import { toast } from "sonner";
 import { panelSurfaceClassName } from "../panel";
 
-import { useDashboardProjects } from "./sidebar-data-provider";
+import {
+  useDashboardProjects,
+  useProjectActions,
+  useProjectExpansion,
+} from "./sidebar-data-provider";
 import { SidebarNavItem, type NavAction } from "./sidebar-nav-item";
 import { SidebarProjects } from "./sidebar-projects";
 import { QuickSearch } from "./quick-search";
@@ -42,7 +45,8 @@ import {
   newProjectPath,
   projectsPath,
 } from "@/app/(dashboard)/_lib/project-path";
-import { useCurrentUser, useLogout } from "@/features/auth";
+
+import { WorkspaceUserContext, useLogout } from "@/features/auth";
 import { getUserDisplay } from "@/features/auth/user-display";
 
 const NewChatNavIcon = ({ className }: { className?: string }) => (
@@ -96,14 +100,12 @@ export function DashboardSidebar({
     retryProjects,
     activeSessionId,
     activeProjectId,
-    toggleProject,
-    openNewChat,
-    deleteChat,
-    deleteProject,
   } = useDashboardProjects();
+  const { toggleProject, expandedProjectIds } = useProjectExpansion();
+  const { openNewChat, deleteChat, deleteProject } = useProjectActions();
 
-  const { user } = useCurrentUser();
-  const logoutMutation = useLogout();
+  const user = useContext(WorkspaceUserContext);
+  const { mutateAsync: signOut, isPending: signingOut } = useLogout();
   const { name: userName, email: userEmail } = getUserDisplay(user);
   const avatarSeed = userEmail || userName || "outbox";
 
@@ -137,13 +139,8 @@ export function DashboardSidebar({
     [openSearch]
   );
 
-  // The desktop instance stays mounted (CSS-hidden) below md, so the hotkey
-  // must also be viewport-gated — a bare `!mobile` lets ⌘K move focus into
-  // the invisible sidebar on narrow windows. And only the desktop instance
-  // binds the hotkey; don't double-bind in the drawer.
-  const isDesktopViewport = useMediaQuery("(min-width: 768px)");
   useHotkey(
-    { key: "k", metaOrCtrl: true, enabled: !mobile && isDesktopViewport },
+    { key: "k", metaOrCtrl: true, enabled: !mobile },
     handleSearchHotkey
   );
 
@@ -191,14 +188,14 @@ export function DashboardSidebar({
 
   const handleSignOut = useCallback(async () => {
     try {
-      await logoutMutation.mutateAsync();
+      await signOut();
       window.location.replace("/login");
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Failed to sign out"
       );
     }
-  }, [logoutMutation]);
+  }, [signOut]);
 
   return (
     <aside
@@ -365,6 +362,8 @@ export function DashboardSidebar({
             {!projectsLoading && !projectsError && (
               <SidebarProjects
                 projects={projects}
+                expandedProjectIds={expandedProjectIds}
+                pathname={pathname}
                 query={query.trim()}
                 collapsed={collapsed}
                 activeProjectId={activeProjectId}
@@ -452,7 +451,7 @@ export function DashboardSidebar({
           />
           <DropdownMenuContent
             align="end"
-            side={mobile || !isDesktopViewport ? "top" : "right"}
+            side={mobile ? "top" : "right"}
             sideOffset={8}
             className="w-56 min-w-52 rounded-xl border border-black/[0.08] bg-white p-1.5 shadow-lg dark:border-white/[0.08] dark:bg-[#1a1a1a]"
           >
@@ -481,7 +480,7 @@ export function DashboardSidebar({
             </DropdownMenuItem>
             <DropdownMenuItem
               variant="destructive"
-              disabled={logoutMutation.isPending}
+              disabled={signingOut}
               onClick={() => void handleSignOut()}
               className="cursor-pointer gap-2 rounded-lg text-[13px] text-rose-600 focus:bg-rose-500/[0.08] focus:text-rose-700 dark:text-rose-400 dark:focus:bg-rose-500/[0.14] dark:focus:text-rose-300"
             >
@@ -491,9 +490,7 @@ export function DashboardSidebar({
                 strokeWidth={1.65}
                 aria-hidden
               />
-              <span>
-                {logoutMutation.isPending ? "Signing out..." : "Sign out"}
-              </span>
+              <span>{signingOut ? "Signing out..." : "Sign out"}</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

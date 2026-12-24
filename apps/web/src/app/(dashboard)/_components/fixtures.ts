@@ -10,7 +10,6 @@ export const MOCK_PROJECTS: ProjectItem[] = [
     id: MOCK_PROJECT_ID,
     name: MOCK_PROJECT_NAME,
     knowledgeBaseId: "kb-vibl",
-    expanded: true,
     sessions: [
       { id: "landing", title: "landing page design", time: "34m" },
       { id: "image", title: "image generation", time: "now" },

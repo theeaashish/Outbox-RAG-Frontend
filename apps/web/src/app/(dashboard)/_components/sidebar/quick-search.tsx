@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type RefObject } from "react";
+import { useSyncExternalStore, useEffect, type RefObject } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Search01Icon } from "@hugeicons/core-free-icons";
 import { CloseButton, Kbd, SidebarCollapsible, cx } from "@repo/ui";
@@ -15,6 +15,10 @@ interface QuickSearchProps {
   onQueryChange: (value: string) => void;
 }
 
+const subscribePlatform = () => () => {};
+const shortcut = () =>
+  /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K";
+
 export function QuickSearch({
   collapsed,
   active,
@@ -24,6 +28,11 @@ export function QuickSearch({
   onClose,
   onQueryChange,
 }: QuickSearchProps) {
+  const keys = useSyncExternalStore(
+    subscribePlatform,
+    shortcut,
+    () => "Ctrl K"
+  );
   useEffect(() => {
     if (active) inputRef.current?.focus();
   }, [active, inputRef]);
@@ -92,10 +101,7 @@ export function QuickSearch({
       <SidebarCollapsible collapsed={collapsed}>
         <span className="flex items-center max-md:hidden">
           <Kbd className="h-4.5 rounded-[5px] bg-transparent px-1 py-0 text-[11px] leading-none font-normal text-neutral-400 dark:text-neutral-500">
-            {typeof navigator !== "undefined" &&
-            /Mac|iPhone|iPad/.test(navigator.platform)
-              ? "⌘K"
-              : "Ctrl K"}
+            {keys}
           </Kbd>
         </span>
       </SidebarCollapsible>

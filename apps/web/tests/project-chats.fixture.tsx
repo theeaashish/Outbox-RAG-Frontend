@@ -36,8 +36,8 @@ function Projects() {
           id,
           name: "Project " + id,
           knowledgeBaseId: id,
-          expanded: expanded.includes(id),
         }))}
+        expandedProjectIds={new Set(expanded)}
         activeProjectId="a"
         activeSessionId="a12"
         query={query}

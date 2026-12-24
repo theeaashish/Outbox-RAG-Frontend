@@ -17,7 +17,7 @@ describe("assistant message settlement", () => {
     const options = {
       activeAssistantId: "second",
       activeSources: [],
-      historyByMessageId: new Map(),
+      savedMessages: new Map(),
     };
 
     const pending = mapUiMessagesToChatMessages(messages, "conversation", {
@@ -42,7 +42,7 @@ describe("assistant message settlement", () => {
       activeAssistantId: null,
       activeSources: [],
       committedMessageIds: new Set(),
-      historyByMessageId: new Map(),
+      savedMessages: new Map(),
     });
     assert.equal(mapped[0]?.status, "streaming");
   });
@@ -56,7 +56,7 @@ it("renders each reply once while the live window catches up to the cache", () =
       {
         activeAssistantId: null,
         activeSources: [],
-        historyByMessageId: new Map(),
+        savedMessages: new Map(),
       }
     );
   const older = render(["1", "2", "3"]);
@@ -65,4 +65,30 @@ it("renders each reply once while the live window catches up to the cache", () =
   assert.deepEqual(messagesAfterHistory(pending, older), settled);
   assert.equal(messagesAfterHistory(settled, older), settled);
   assert.equal(messagesAfterHistory(pending, []), pending);
+});
+
+it("reuses saved messages while streaming and keeps provisional content live", () => {
+  const saved = {
+    id: "old",
+    role: "assistant" as const,
+    content: "saved",
+    sources: [],
+    createdAt: "",
+  };
+  const [old, live] = mapUiMessagesToChatMessages(
+    [assistant("old", "saved"), assistant("new", "partial")],
+    "chat",
+    {
+      savedMessages: new Map([
+        ["old", saved],
+        ["new", { ...saved, id: "new" }],
+      ]),
+      committedMessageIds: new Set(["old"]),
+      activeAssistantId: "new",
+      activeSources: [],
+    }
+  );
+  assert.equal(old, saved);
+  assert.equal(live?.content, "partial");
+  assert.equal(live?.status, "streaming");
 });

@@ -1,8 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDown02Icon } from "@hugeicons/core-free-icons";
+import {
+  AlertCircleIcon,
+  ArrowDown02Icon,
+  RefreshIcon,
+} from "@hugeicons/core-free-icons";
+import { Button } from "@repo/ui";
 import {
   mapPageRows,
   type CursorPageSlot,
@@ -23,11 +28,14 @@ import {
   type ChatWelcomeProject,
 } from "@/app/(dashboard)/_components/chat-welcome";
 import { ConversationTranscript } from "@/app/(dashboard)/_components/transcript";
-import { useDashboardProjects } from "@/app/(dashboard)/_components/sidebar/sidebar-data-provider";
+import {
+  useDashboardProjects,
+  useProjectActions,
+} from "@/app/(dashboard)/_components/sidebar/sidebar-data-provider";
 import { useChatComposer } from "@/app/(dashboard)/_hooks/use-chat-composer";
 import { useChatScroll } from "@/app/(dashboard)/_hooks/use-chat-scroll";
 import {
-  useConversationChatHistory,
+  type useConversationChatHistory,
   type Message,
 } from "@/features/conversations";
 import {
@@ -39,14 +47,13 @@ import {
   type ChatMessage,
 } from "@/features/chat";
 
-interface ConversationChatProps {
+export interface ConversationChatProps {
+  chatHistory: ReturnType<typeof useConversationChatHistory>;
   conversationId: string;
   project?: ChatWelcomeProject;
 }
 
 interface ChatSurfaceComposer {
-  draft: string;
-  setDraft: (value: string) => void;
   model: Model;
   setModel: (model: Model) => void;
   effort: number;
@@ -63,8 +70,6 @@ interface ChatSurfaceComposer {
 
 const noop = () => undefined;
 const inactiveComposer: ChatSurfaceComposer = {
-  draft: "",
-  setDraft: noop,
   model: DEFAULT_MODEL,
   setModel: noop,
   effort: DEFAULT_EFFORT,
@@ -82,23 +87,51 @@ const inactiveComposer: ChatSurfaceComposer = {
 export function ConversationChat({
   conversationId,
   project,
+  chatHistory,
 }: ConversationChatProps) {
-  return (
-    <ConversationHistoryGate
-      key={conversationId}
-      conversationId={conversationId}
-      project={project}
-    />
-  );
-}
-
-function ConversationHistoryGate({
-  conversationId,
-  project,
-}: ConversationChatProps) {
-  const { history, pagination, reconcileHistory } =
-    useConversationChatHistory(conversationId);
-
+  const { history, pagination, reconcileHistory, loadError, retryHistory } =
+    chatHistory;
+  if (loadError) {
+    return (
+      <div
+        role="alert"
+        className="flex min-h-64 flex-1 flex-col items-center justify-center px-6 py-16 text-center"
+      >
+        <div
+          aria-hidden="true"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-black/[0.045] text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300"
+        >
+          <HugeiconsIcon
+            icon={AlertCircleIcon}
+            size={19}
+            strokeWidth={1.65}
+            aria-hidden
+          />
+        </div>
+        <h2 className="mt-4 text-[16px] font-medium tracking-[-0.015em] text-balance text-neutral-900 dark:text-neutral-100">
+          Couldn’t load this conversation
+        </h2>
+        <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-pretty text-neutral-500 dark:text-neutral-400">
+          Check your connection and try loading the messages again.
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          onClick={() => void retryHistory()}
+          className="mt-5 h-[30px] gap-1.5 rounded-lg px-3 text-[13px]"
+        >
+          <HugeiconsIcon
+            icon={RefreshIcon}
+            size={14}
+            strokeWidth={1.75}
+            aria-hidden
+          />
+          <span>Retry</span>
+        </Button>
+      </div>
+    );
+  }
   if (!history) {
     return (
       <ChatSurface
@@ -150,7 +183,8 @@ function ConversationChatRuntime({
       mapPageRows(older, (message) => mapSavedMessage(message, conversationId)),
     [older, conversationId]
   );
-  const { projects, openNewChat, takeFirstMessage } = useDashboardProjects();
+  const { projects } = useDashboardProjects();
+  const { openNewChat, takeFirstMessage } = useProjectActions();
   const { submit } = composer;
 
   useEffect(() => {
@@ -210,12 +244,13 @@ function ChatSurface({
   const { listRef, setIsAtBottom, scrollToBottom, isAtBottom } =
     useChatScroll();
 
+  const { submit } = composer;
   const handleSubmit = useCallback(
     (data: ComposerSubmitData) => {
-      composer.submit(data);
+      submit(data);
       requestAnimationFrame(scrollToBottom);
     },
-    [composer, scrollToBottom]
+    [submit, scrollToBottom]
   );
 
   const runInFlight =
@@ -245,84 +280,34 @@ function ChatSurface({
     ]
   );
 
+  const hasMessages = olderMessages.length > 0 || messages.length > 0;
+  const showEmptyWelcome = !isLoadingHistory && !hasMessages;
   const composerElement = (
-    <AiChatComposer
-      value={composer.draft}
-      onChange={composer.setDraft}
-      model={composer.model}
-      effort={composer.effort}
-      onModelChange={composer.setModel}
-      onEffortChange={composer.setEffort}
-      mode={composer.mode}
-      onModeChange={composer.setMode}
-      models={composer.availableModels}
-      modelSelectorDisabled={composer.disabled || composer.isLoadingModels}
-      effortSelectorDisabled
-      modeSelectorDisabled
-      status={composer.status}
-      onSubmit={handleSubmit}
-      onCancel={composer.cancel}
+    <DraftComposer
+      composer={composer}
+      handleSubmit={handleSubmit}
       project={project}
       projects={projects}
       onProjectChange={onProjectChange}
-      projectSelectorDisabled={composer.disabled || runInFlight}
-      contextUsage={undefined}
-      disabled={composer.disabled}
+      runInFlight={runInFlight}
+      welcome={showEmptyWelcome}
     />
   );
+  if (showEmptyWelcome) return composerElement;
 
-  const hasMessages = olderMessages.length > 0 || messages.length > 0;
-  const showEmptyWelcome = !isLoadingHistory && !hasMessages;
+  const floatingComposer = (
+    <div className="pointer-events-none sticky bottom-0 z-10 mt-auto w-full shrink-0 px-4 pb-4 sm:px-8">
+      {/* Subtle scrim strictly below the composer pill so footer controls stay
+          readable without blocking content above or beside the pill. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-white from-58% via-white/95 via-72% to-transparent dark:from-[#141414] dark:from-58% dark:via-[#141414]/95 dark:via-72%"
+      />
 
-  if (showEmptyWelcome) {
-    return (
-      <ChatWelcome
-        project={project}
-        hidePrompts={composer.disabled || !!composer.draft || runInFlight}
-        onPrompt={composer.setDraft}
-      >
-        {composerElement}
-      </ChatWelcome>
-    );
-  }
-
-  return (
-    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-      {pagination?.loadingOlder && (
-        <div
-          role="status"
-          className="pointer-events-none absolute top-2 z-10 self-center rounded-full bg-neutral-100 px-3 py-1 text-xs text-neutral-600 dark:bg-[#222222] dark:text-neutral-300"
-        >
-          Loading older messages…
-        </div>
-      )}
-      {isLoadingHistory ? (
-        <div
-          className="mx-auto flex w-full max-w-[660px] flex-1 flex-col justify-center gap-3 px-4 py-8"
-          aria-label="Loading conversation"
-        >
-          <div className="ml-auto h-9 w-56 animate-pulse rounded-2xl bg-neutral-100 dark:bg-[#222222]" />
-          <div className="h-4 w-3/4 animate-pulse rounded bg-neutral-100 dark:bg-[#222222]" />
-          <div className="h-4 w-1/2 animate-pulse rounded bg-neutral-100 dark:bg-[#222222]" />
-        </div>
-      ) : (
-        <ConversationTranscript
-          listRef={listRef}
-          onAtBottomChange={setIsAtBottom}
-          pagination={pagination}
-          conversationId={conversationId}
-          olderMessages={olderMessages}
-          messages={messages}
-          runInFlight={runInFlight}
-          onRetry={composer.disabled || runInFlight ? undefined : handleRetry}
-        />
-      )}
-
-      {/* Fixed bottom composer area with anchored scroll button */}
-      <div className="relative shrink-0 px-4 pb-4 pt-2 sm:px-8">
+      <div className="relative mx-auto w-full max-w-[660px]">
         {/* Floating Scroll to Bottom Button anchored directly above composer */}
         {!isAtBottom && hasMessages && (
-          <div className="pointer-events-none absolute bottom-full left-0 right-0 z-10 flex justify-center pb-3">
+          <div className="pointer-events-none absolute inset-x-0 bottom-full z-10 flex justify-center pb-3">
             <button
               type="button"
               onClick={scrollToBottom}
@@ -339,8 +324,108 @@ function ChatSurface({
           </div>
         )}
 
-        <div className="mx-auto w-full max-w-[660px]">{composerElement}</div>
+        {composerElement}
       </div>
     </div>
+  );
+
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+      {pagination?.loadingOlder && (
+        <div
+          role="status"
+          className="pointer-events-none absolute top-2 z-10 self-center rounded-full bg-neutral-100 px-3 py-1 text-xs text-neutral-600 dark:bg-[#222222] dark:text-neutral-300"
+        >
+          Loading older messages…
+        </div>
+      )}
+      {isLoadingHistory ? (
+        <>
+          <div
+            className="flex min-h-0 flex-1 flex-col px-4 sm:px-8"
+            aria-label="Loading conversation"
+          >
+            <div className="mx-auto flex w-full max-w-[660px] flex-1 flex-col justify-center gap-3 py-8">
+              <div className="ms-auto h-9 w-56 animate-pulse rounded-2xl bg-neutral-100 dark:bg-[#222222]" />
+              <div className="h-4 w-3/4 animate-pulse rounded bg-neutral-100 dark:bg-[#222222]" />
+              <div className="h-4 w-1/2 animate-pulse rounded bg-neutral-100 dark:bg-[#222222]" />
+            </div>
+          </div>
+          {floatingComposer}
+        </>
+      ) : (
+        <ConversationTranscript
+          listRef={listRef}
+          onAtBottomChange={setIsAtBottom}
+          pagination={pagination}
+          conversationId={conversationId}
+          olderMessages={olderMessages}
+          messages={messages}
+          runInFlight={runInFlight}
+          onRetry={composer.disabled || runInFlight ? undefined : handleRetry}
+          footer={floatingComposer}
+        />
+      )}
+    </div>
+  );
+}
+
+// Draft changes stay inside the sticky footer, outside the virtual list's render loop.
+function DraftComposer({
+  composer,
+  handleSubmit,
+  project,
+  projects,
+  onProjectChange,
+  welcome,
+  runInFlight,
+}: {
+  composer: ChatSurfaceComposer;
+  handleSubmit: (data: ComposerSubmitData) => void;
+  project?: ChatWelcomeProject;
+  projects?: readonly ChatWelcomeProject[];
+  onProjectChange?: (id: string) => void;
+  welcome: boolean;
+  runInFlight: boolean;
+}) {
+  const [draft, setDraft] = useState("");
+  const composerElement = (
+    <AiChatComposer
+      value={draft}
+      onChange={setDraft}
+      model={composer.model}
+      effort={composer.effort}
+      onModelChange={composer.setModel}
+      onEffortChange={composer.setEffort}
+      mode={composer.mode}
+      onModeChange={composer.setMode}
+      models={composer.availableModels}
+      modelSelectorDisabled={composer.disabled || composer.isLoadingModels}
+      effortSelectorDisabled
+      modeSelectorDisabled
+      status={composer.status}
+      onSubmit={(data) => {
+        setDraft("");
+        handleSubmit(data);
+      }}
+      onCancel={composer.cancel}
+      project={project}
+      projects={projects}
+      onProjectChange={onProjectChange}
+      projectSelectorDisabled={composer.disabled || runInFlight}
+      contextUsage={undefined}
+      disabled={composer.disabled}
+    />
+  );
+
+  if (!welcome) return composerElement;
+  return (
+    <ChatWelcome
+      project={project}
+      hidePrompts={composer.disabled || !!draft || runInFlight}
+      onPrompt={setDraft}
+    >
+      {composerElement}
+    </ChatWelcome>
   );
 }

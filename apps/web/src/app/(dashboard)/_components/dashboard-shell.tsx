@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { cx } from "@repo/ui";
+import { cx, useMediaQuery } from "@repo/ui";
 import { DashboardSidebar } from "./sidebar/dashboard-sidebar";
 
 import { panelSurfaceClassName } from "./panel";
@@ -34,7 +34,9 @@ export function useDashboardShell() {
 }
 
 export function DashboardShell({ children }: DashboardShellProps) {
+  const desktop = useMediaQuery("(min-width: 768px)");
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  if (desktop && mobileSidebarOpen) setMobileSidebarOpen(false);
   const openMobileSidebar = useCallback(() => setMobileSidebarOpen(true), []);
   const closeMobileSidebar = useCallback(() => setMobileSidebarOpen(false), []);
   const contextValue = useMemo(
@@ -46,9 +48,11 @@ export function DashboardShell({ children }: DashboardShellProps) {
     <DashboardShellContext.Provider value={contextValue}>
       <div className="dashboard-surface flex h-dvh w-full overflow-hidden bg-[#f5f5f4] text-neutral-900 dark:bg-[#0a0a0a] dark:text-neutral-100 md:gap-2 md:p-2">
         {/* Desktop compact sidebar */}
-        <div className="hidden h-full md:flex">
-          <DashboardSidebar />
-        </div>
+        {desktop && (
+          <div className="hidden h-full md:flex">
+            <DashboardSidebar />
+          </div>
+        )}
 
         <MobileSidebarDrawer
           open={mobileSidebarOpen}

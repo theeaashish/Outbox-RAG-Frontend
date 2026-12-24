@@ -290,8 +290,8 @@ export const AiChatComposer = memo(function AiChatComposer({
           ref={containerRef}
           onMouseDown={handleContainerMouseDown}
           className={cn(
-            "relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center transition-[border-radius,padding,border-color] duration-150 ease-out",
-            "border border-black/[0.08] bg-white dark:border-white/[0.08] dark:bg-transparent",
+            "pointer-events-auto relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center transition-[border-radius,padding,border-color] duration-150 ease-out",
+            "border border-black/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#1b1b1b]",
             "has-[textarea:focus]:border-black/[0.14] dark:has-[textarea:focus]:border-white/[0.15]",
             isMultiline
               ? "gap-y-1.5 rounded-[18px] p-2"
@@ -366,8 +366,8 @@ export const AiChatComposer = memo(function AiChatComposer({
 
         {/* Footer status row */}
         {hasFooterItems && (
-          <div className="mt-2 flex items-center justify-between px-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
-            <div className="flex min-w-0 items-center gap-3">
+          <div className="pointer-events-none mt-2 flex items-center justify-between px-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
+            <div className="pointer-events-auto flex min-w-0 items-center gap-3">
               {branch ? (
                 <button
                   type="button"
@@ -421,7 +421,7 @@ export const AiChatComposer = memo(function AiChatComposer({
                 ) : null)}
             </div>
 
-            <div className="flex shrink-0 items-center gap-2.5">
+            <div className="pointer-events-auto flex shrink-0 items-center gap-2.5">
               {!modeSelectorDisabled && onModeChange ? (
                 <Popover
                   open={isModeMenuOpen}

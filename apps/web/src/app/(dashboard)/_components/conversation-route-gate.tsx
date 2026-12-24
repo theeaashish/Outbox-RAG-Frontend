@@ -8,7 +8,10 @@ import { DashboardWorkspace } from "@/app/(dashboard)/_components/dashboard-work
 import {
   formatConversationTitle,
   useConversation,
+  useConversationChatHistory,
 } from "@/features/conversations";
+import { useQueryClient } from "@tanstack/react-query";
+import { chatKeys, getChatModels } from "@/features/chat";
 import { useProject } from "@/features/projects";
 import { isApiError } from "@/lib/api";
 
@@ -25,6 +28,15 @@ export function ConversationRouteGate({
   const pathname = usePathname();
   const projectQuery = useProject(projectId);
   const conversationQuery = useConversation(conversationId);
+  // Start independent reads together. Keep messages hidden until ownership matches.
+  const chatHistory = useConversationChatHistory(conversationId);
+  const client = useQueryClient();
+  useEffect(() => {
+    void client.prefetchQuery({
+      queryKey: chatKeys.models(),
+      queryFn: ({ signal }) => getChatModels(signal),
+    });
+  }, [client]);
   const redirectedRef = useRef(false);
 
   const project = projectQuery.data;
@@ -51,10 +63,6 @@ export function ConversationRouteGate({
   const hasQueryError =
     (projectQuery.isError && !isProjectNotFound && !isUnauthorized) ||
     (conversationQuery.isError && !isConversationNotFound && !isUnauthorized);
-
-  useEffect(() => {
-    redirectedRef.current = false;
-  }, [projectId, conversationId]);
 
   useEffect(() => {
     if (redirectedRef.current) return;
@@ -153,6 +161,7 @@ export function ConversationRouteGate({
 
   return (
     <DashboardWorkspace
+      chatHistory={chatHistory}
       conversationId={conversationId}
       project={{
         id: project.id,

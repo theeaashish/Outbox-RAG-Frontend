@@ -11,6 +11,12 @@ import { formatFileSize } from "@/utils/file";
 import { projectPath } from "@/app/(dashboard)/_lib/project-path";
 import { muted } from "./library-tools";
 
+const documentDate = new Intl.DateTimeFormat(undefined, {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
 const statusNames: Record<DocumentStatus, string> = {
   ready: "Ready",
   processing: "Indexing",
@@ -108,11 +114,7 @@ export function DocumentList({
       {files.map(({ document: doc, project }) => {
         const selected = doc.id === selectedId;
         const name = doc.filename;
-        const date = new Date(doc.created_at).toLocaleDateString(undefined, {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        });
+        const date = documentDate.format(new Date(doc.created_at));
         const style = cx(
           "group/file cursor-pointer rounded-[10px] text-start transition-colors",
           grid

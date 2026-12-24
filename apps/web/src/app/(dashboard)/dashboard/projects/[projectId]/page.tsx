@@ -8,6 +8,7 @@ import {
   AlertCircleIcon,
   ArrowRight01Icon,
   Edit02Icon,
+  Loading03Icon,
   Message01Icon,
   Upload01Icon,
 } from "@hugeicons/core-free-icons";
@@ -22,7 +23,7 @@ import {
 } from "@repo/ui";
 import { useProject, type Project } from "@/features/projects";
 import {
-  useConversations,
+  useProjectConversations,
   formatConversationTitle,
 } from "@/features/conversations";
 import { useKnowledgeBaseDocuments } from "@/features/documents";
@@ -173,7 +174,7 @@ function UploadPdfDialog({
 function ProjectContent({ project }: { project: Project }) {
   const selected = useSearchParams().get("file") ?? undefined;
   const documents = useKnowledgeBaseDocuments(project.knowledge_base_id);
-  const chats = useConversations(project.knowledge_base_id);
+  const chats = useProjectConversations(project.knowledge_base_id);
   const [grid, setGrid] = useState(true);
   const [sort, setSort] = useState<Sort>("recent");
   const [query, setQuery] = useState("");
@@ -192,8 +193,7 @@ function ProjectContent({ project }: { project: Project }) {
         ),
     [docs, trimmedQuery, sort]
   );
-  const sessions = chats.data?.items ?? [];
-  const [showAll, setShowAll] = useState(false);
+  const sessions = chats.conversations;
   const hasSelected = Boolean(
     selected && docs?.some((doc) => doc.id === selected)
   );
@@ -326,7 +326,7 @@ function ProjectContent({ project }: { project: Project }) {
         <SectionTitle>Recent chats</SectionTitle>
         <div className="mt-3">
           {chats.isError ? (
-            <Retry onClick={() => void chats.refetch()}>
+            <Retry onClick={() => void chats.retry()}>
               Couldn’t load conversations.
             </Retry>
           ) : chats.isLoading ? (
@@ -337,7 +337,7 @@ function ProjectContent({ project }: { project: Project }) {
             </p>
           ) : (
             <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
-              {sessions.slice(0, showAll ? undefined : 5).map((chat) => {
+              {sessions.map((chat) => {
                 const title = formatConversationTitle(chat.title);
                 return (
                   <li key={chat.id}>
@@ -377,17 +377,49 @@ function ProjectContent({ project }: { project: Project }) {
               })}
             </ul>
           )}
-          {sessions.length > 5 && (
-            <Button
-              type="button"
-              variant="link"
-              size="sm"
-              className="mt-2 h-auto p-0 text-xs"
-              aria-expanded={showAll}
-              onClick={() => setShowAll(!showAll)}
-            >
-              {showAll ? "Show fewer chats" : "Show more chats"}
-            </Button>
+          {(chats.hasMore || chats.canShowLess) && (
+            <div className="mt-3 flex flex-wrap items-center gap-4 px-2">
+              {chats.hasMore && (
+                <button
+                  type="button"
+                  disabled={chats.isFetching}
+                  onClick={() => void chats.loadMore()}
+                  className={cx(
+                    "inline-flex cursor-pointer items-center gap-1.5 text-[12.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-400/60 focus-visible:rounded-sm disabled:cursor-wait disabled:opacity-50",
+                    chats.isLoadMoreError
+                      ? "text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
+                      : "text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+                  )}
+                >
+                  {chats.isLoadingMore && (
+                    <HugeiconsIcon
+                      icon={Loading03Icon}
+                      size={13}
+                      strokeWidth={1.75}
+                      className="shrink-0 motion-safe:animate-spin"
+                      aria-hidden
+                    />
+                  )}
+                  <span>
+                    {chats.isLoadingMore
+                      ? "Loading…"
+                      : chats.isLoadMoreError
+                        ? "Retry loading more"
+                        : "Show more chats"}
+                  </span>
+                </button>
+              )}
+              {chats.canShowLess && (
+                <button
+                  type="button"
+                  disabled={chats.isFetching}
+                  onClick={chats.showLess}
+                  className="cursor-pointer text-[12.5px] font-medium text-neutral-500 transition-colors hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-400/60 focus-visible:rounded-sm disabled:cursor-wait disabled:opacity-50 dark:text-neutral-400 dark:hover:text-neutral-100"
+                >
+                  Show fewer chats
+                </button>
+              )}
+            </div>
           )}
         </div>
       </section>

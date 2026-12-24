@@ -191,7 +191,7 @@ export function useDocumentUpload(
     abortRef.current = controller;
     notifiedDocIdRef.current = null;
 
-    try {
+    const transfer = async () => {
       const document = await uploadDocument(knowledgeBaseId, file, {
         signal: controller.signal,
         checkpoint: checkpointRef.current,
@@ -201,6 +201,7 @@ export function useDocumentUpload(
       if (controller.signal.aborted) return;
 
       dispatch({ type: "document", document });
+      void queryClient.invalidateQueries({ queryKey: documentKeys.summaries });
       void queryClient.invalidateQueries({
         queryKey: documentKeys.list(knowledgeBaseId),
       });
@@ -216,19 +217,23 @@ export function useDocumentUpload(
           )
         );
       }
-    } catch (err) {
-      if (controller.signal.aborted) return;
-      if (err instanceof StorageUploadError && err.isAborted) return;
+    };
+    await transfer()
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return;
+        if (err instanceof StorageUploadError && err.isAborted) return;
 
-      const rawMessage = err instanceof Error ? err.message : "Upload failed.";
-      const message = checkpointRef.current.storageDone
-        ? `${rawMessage} Your file was uploaded; retry to finish.`
-        : rawMessage;
-      dispatch({ type: "fail", message });
-      callbacksRef.current.onError?.(new Error(message));
-    } finally {
-      if (abortRef.current === controller) abortRef.current = null;
-    }
+        const rawMessage =
+          err instanceof Error ? err.message : "Upload failed.";
+        const message = checkpointRef.current.storageDone
+          ? `${rawMessage} Your file was uploaded; retry to finish.`
+          : rawMessage;
+        dispatch({ type: "fail", message });
+        callbacksRef.current.onError?.(new Error(message));
+      })
+      .finally(() => {
+        if (abortRef.current === controller) abortRef.current = null;
+      });
   }, [file, knowledgeBaseId, queryClient]);
 
   const selectFile = useCallback((next: File, overrideError?: string) => {

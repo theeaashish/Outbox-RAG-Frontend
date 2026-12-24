@@ -1,6 +1,15 @@
 "use client";
 
-import { memo, useCallback, useId, useState, type Ref } from "react";
+import {
+  memo,
+  lazy,
+  Suspense,
+  useCallback,
+  useId,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import {
   VirtualHistoryList,
   type HistoryListHandle,
@@ -9,9 +18,13 @@ import type { EvictedRow } from "@/lib/cursor-pages";
 import type { ReversePagination } from "@/hooks/use-reverse-infinite-scroll";
 import type { ChatMessage } from "@/features/chat";
 import { latestAssistantTurn } from "./assistant-turn";
-import { ChatMarkdown } from "./chat-markdown";
+
 import { MessageActions } from "./message-actions";
 import { SourcesPanel, SourcesTrigger } from "./sources-drawer";
+
+const ChatMarkdown = lazy(() =>
+  import("./chat-markdown").then((module) => ({ default: module.ChatMarkdown }))
+);
 
 interface ConversationTranscriptProps {
   pagination?: ReversePagination;
@@ -27,6 +40,8 @@ interface ConversationTranscriptProps {
    * Omitted when the composer cannot accept another turn.
    */
   onRetry?: (prompt: string) => void;
+  /** Sticky bottom slot inside the same scroll container so edges stay aligned. */
+  footer?: ReactNode;
 }
 
 export function ConversationTranscript({
@@ -38,6 +53,7 @@ export function ConversationTranscript({
   olderMessages,
   runInFlight,
   onRetry,
+  footer,
 }: ConversationTranscriptProps) {
   // A virtual row unmounts when it leaves the overscan range. Keep expanded
   // panels here so the row returns at the same height when revisited.
@@ -70,11 +86,13 @@ export function ConversationTranscript({
       listRef={listRef}
       onAtBottomChange={onAtBottomChange}
       label="Conversation history"
-      className="scrollbar-thin min-h-0 flex-1 px-4 sm:px-8"
+      className="scrollbar-thin flex min-h-0 flex-1 flex-col"
+      contentWrapperClassName="w-full shrink-0 px-4 sm:px-8"
       contentClassName="mx-auto w-full max-w-[660px]"
       gap={24}
       paddingStart={32}
-      paddingEnd={40}
+      paddingEnd={footer ? 24 : 40}
+      footer={footer}
       pagination={pagination}
       older={olderMessages}
       recent={messages}
@@ -136,12 +154,20 @@ const MessageBubble = memo(
         {assistant ? (
           <div className="w-full text-[14px] leading-[1.65] text-neutral-800 dark:text-neutral-200">
             {message.content ? (
-              <ChatMarkdown
-                content={message.content}
-                sources={sources}
-                isStreaming={isStreaming}
-                onSelectSource={handleSelectSource}
-              />
+              <Suspense
+                fallback={
+                  <div className="whitespace-pre-wrap wrap-anywhere">
+                    {message.content}
+                  </div>
+                }
+              >
+                <ChatMarkdown
+                  content={message.content}
+                  sources={sources}
+                  isStreaming={isStreaming}
+                  onSelectSource={handleSelectSource}
+                />
+              </Suspense>
             ) : isStreaming ? (
               <div
                 className="inline-flex items-center gap-2 py-1 text-xs font-medium text-neutral-500 dark:text-neutral-400"

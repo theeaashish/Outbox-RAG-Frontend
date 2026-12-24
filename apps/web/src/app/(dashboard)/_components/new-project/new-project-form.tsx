@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon } from "@hugeicons/core-free-icons";
@@ -38,6 +38,24 @@ function counterTone(length: number, max: number): string {
   return "text-zinc-500 dark:text-zinc-400";
 }
 
+async function uploadFiles(
+  files: SelectedFile[],
+  upload: (file: SelectedFile) => Promise<boolean>
+) {
+  const queue = files.values();
+  const workers = Array.from(
+    { length: Math.min(CONCURRENT_UPLOAD_LIMIT, files.length) },
+    async () => {
+      let failed = false;
+      for (const file of queue) {
+        if (!(await upload(file))) failed = true;
+      }
+      return failed;
+    }
+  );
+  return (await Promise.all(workers)).some(Boolean);
+}
+
 export function NewProjectForm() {
   const router = useRouter();
   const {
@@ -66,15 +84,17 @@ export function NewProjectForm() {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     defaultValues: EMPTY_FORM,
     mode: "onChange",
   });
 
-  const nameValue = watch("name") ?? "";
-  const descriptionValue = watch("description") ?? "";
+  const [nameValue, descriptionValue] = useWatch({
+    control,
+    name: ["name", "description"],
+  });
 
   const handleFilesSelected = (incoming: File[]) => {
     if (isBusy) return;
@@ -106,6 +126,10 @@ export function NewProjectForm() {
     const description = values.description.trim() || null;
     if (description && description.length > MAX_DESCRIPTION_LENGTH) return;
 
+    const createInput = { name, description: description ?? undefined };
+    const needsUpdate =
+      savedProject &&
+      (savedProject.name !== name || savedProject.description !== description);
     submittingRef.current = true;
     setFileError(null);
     setIsUploading(true);
@@ -113,11 +137,8 @@ export function NewProjectForm() {
     try {
       let project = savedProject;
       if (!project) {
-        project = await createProjectAsync({
-          name,
-          description: description ?? undefined,
-        });
-      } else if (project.name !== name || project.description !== description) {
+        project = await createProjectAsync(createInput);
+      } else if (needsUpdate) {
         project = await updateProjectAsync({
           projectId: project.id,
           input: { name, description },
@@ -130,47 +151,29 @@ export function NewProjectForm() {
         (selected) => uploadStatuses[selected.id] !== "uploaded"
       );
 
-      let hasUploadFailure = false;
-
-      if (pendingFiles.length > 0) {
-        let fileIndex = 0;
-        const workerCount = Math.min(
-          CONCURRENT_UPLOAD_LIMIT,
-          pendingFiles.length
-        );
-
-        const workers = Array.from({ length: workerCount }, async () => {
-          while (fileIndex < pendingFiles.length) {
-            const currentIndex = fileIndex++;
-            const selected = pendingFiles[currentIndex];
-            if (!selected) continue;
-
+      const hasUploadFailure = await uploadFiles(
+        pendingFiles,
+        async (selected) => {
+          setUploadStatuses((current) => ({
+            ...current,
+            [selected.id]: "uploading",
+          }));
+          try {
+            await uploadDocumentAsync({ knowledgeBaseId, file: selected.file });
             setUploadStatuses((current) => ({
               ...current,
-              [selected.id]: "uploading",
+              [selected.id]: "uploaded",
             }));
-
-            try {
-              await uploadDocumentAsync({
-                knowledgeBaseId,
-                file: selected.file,
-              });
-              setUploadStatuses((current) => ({
-                ...current,
-                [selected.id]: "uploaded",
-              }));
-            } catch {
-              hasUploadFailure = true;
-              setUploadStatuses((current) => ({
-                ...current,
-                [selected.id]: "error",
-              }));
-            }
+          } catch {
+            setUploadStatuses((current) => ({
+              ...current,
+              [selected.id]: "error",
+            }));
+            return false;
           }
-        });
-
-        await Promise.all(workers);
-      }
+          return true;
+        }
+      );
 
       if (!hasUploadFailure) {
         router.replace(projectPath(id));
@@ -181,15 +184,14 @@ export function NewProjectForm() {
       }
     } catch {
       // The mutation error is rendered inline and the form stays open.
-    } finally {
-      submittingRef.current = false;
-      setIsUploading(false);
     }
+    submittingRef.current = false;
+    setIsUploading(false);
   };
 
   return (
     <form
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={(event) => void handleSubmit(onSubmit)(event)}
       className="mt-7 flex flex-col gap-6"
     >
       {/* Project name */}

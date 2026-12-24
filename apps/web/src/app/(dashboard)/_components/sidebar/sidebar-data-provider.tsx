@@ -4,7 +4,6 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -42,7 +41,8 @@ interface DashboardProjectsContextValue {
   retryProjects: () => void;
   activeSessionId: string | null;
   activeProjectId: string | null;
-  toggleProject: (projectId: string) => void;
+}
+interface ProjectActions {
   openNewChat: (projectId: string) => void;
   createChat: (
     projectId: string,
@@ -51,6 +51,26 @@ interface DashboardProjectsContextValue {
   takeFirstMessage: (conversationId: string) => ComposerSubmitData | undefined;
   deleteChat: (projectId: string, sessionId: string) => Promise<void>;
   deleteProject: (projectId: string) => Promise<void>;
+}
+
+const ProjectActionsContext = createContext<ProjectActions | null>(null);
+const ExpansionContext = createContext<{
+  expandedProjectIds: ReadonlySet<string>;
+  toggleProject: (projectId: string) => void;
+} | null>(null);
+
+export function useProjectActions() {
+  const actions = useContext(ProjectActionsContext);
+  if (!actions)
+    throw new Error("Project actions require DashboardProjectsProvider");
+  return actions;
+}
+
+export function useProjectExpansion() {
+  const expansion = useContext(ExpansionContext);
+  if (!expansion)
+    throw new Error("Project expansion requires DashboardProjectsProvider");
+  return expansion;
 }
 
 const DashboardProjectsContext =
@@ -88,23 +108,26 @@ export function DashboardProjectsProvider({
     defaultProjectId: projectsList[0]?.id,
   });
 
-  const [expandedProjectIds, setExpandedProjectIds] = useState<Set<string>>(
-    () => new Set()
+  const [expandedProjectIds, setExpandedProjectIds] = useState(
+    () => new Set(activeProjectId ? [activeProjectId] : [])
   );
+  const expand = useCallback((id: string) => {
+    setExpandedProjectIds((prev) =>
+      prev.has(id) ? prev : new Set(prev).add(id)
+    );
+  }, []);
+  // A route change opens its folder once. Users may still collapse it.
+  const [previousProject, setPreviousProject] = useState(activeProjectId);
+  if (previousProject !== activeProjectId) {
+    setPreviousProject(activeProjectId);
+    if (activeProjectId) expand(activeProjectId);
+  }
 
-  // Keep the current project visible when following a deep link.
-  useEffect(() => {
-    if (!activeProjectId) return;
-    setExpandedProjectIds((prev) => {
-      if (prev.has(activeProjectId)) return prev;
-      return new Set(prev).add(activeProjectId);
-    });
-  }, [activeProjectId]);
-
-  const createConversationMutation = useCreateProjectConversation();
+  const { mutateAsync: createConversationMutation } =
+    useCreateProjectConversation();
   const firstMessages = useRef(new Map<string, ComposerSubmitData>());
-  const deleteConversationMutation = useDeleteConversation();
-  const deleteProjectMutation = useDeleteProject();
+  const { mutateAsync: deleteConversationMutation } = useDeleteConversation();
+  const { mutateAsync: deleteProjectMutation } = useDeleteProject();
 
   const toggleProject = useCallback((projectId: string) => {
     setExpandedProjectIds((prev) => {
@@ -125,27 +148,25 @@ export function DashboardProjectsProvider({
         name: project.name,
         ...(project.description ? { description: project.description } : {}),
         knowledgeBaseId: project.knowledge_base_id,
-        expanded: expandedProjectIds.has(project.id),
       };
     });
-  }, [projectsList, expandedProjectIds]);
+  }, [projectsList]);
 
   const openNewChat = useCallback(
     (projectId: string) => {
-      setExpandedProjectIds((prev) => new Set(prev).add(projectId));
+      expand(projectId);
       router.push(newChatPath(projectId));
     },
-    [router]
+    [expand, router]
   );
 
   const createChat = useCallback(
     async (projectId: string, firstMessage?: ComposerSubmitData) => {
       try {
-        const conversation =
-          await createConversationMutation.mutateAsync(projectId);
+        const conversation = await createConversationMutation(projectId);
         if (firstMessage)
           firstMessages.current.set(conversation.id, firstMessage);
-        setExpandedProjectIds((prev) => new Set(prev).add(projectId));
+        expand(projectId);
         router.push(dashboardConversationPath(projectId, conversation.id));
         return true;
       } catch (error) {
@@ -155,7 +176,7 @@ export function DashboardProjectsProvider({
         return false;
       }
     },
-    [createConversationMutation, router]
+    [createConversationMutation, expand, router]
   );
 
   const takeFirstMessage = useCallback((conversationId: string) => {
@@ -171,7 +192,7 @@ export function DashboardProjectsProvider({
       if (!knowledgeBaseId) return;
 
       try {
-        await deleteConversationMutation.mutateAsync({
+        await deleteConversationMutation({
           conversationId: sessionId,
           knowledgeBaseId,
         });
@@ -190,7 +211,7 @@ export function DashboardProjectsProvider({
   const deleteProject = useCallback(
     async (projectId: string) => {
       try {
-        await deleteProjectMutation.mutateAsync({ projectId });
+        await deleteProjectMutation({ projectId });
         toast.success("Project deleted successfully");
         if (activeProjectId === projectId) {
           router.replace(projectsPath);
@@ -216,12 +237,6 @@ export function DashboardProjectsProvider({
       },
       activeSessionId,
       activeProjectId,
-      toggleProject,
-      openNewChat,
-      createChat,
-      takeFirstMessage,
-      deleteChat,
-      deleteProject,
     }),
     [
       projects,
@@ -230,19 +245,29 @@ export function DashboardProjectsProvider({
       refetchProjects,
       activeSessionId,
       activeProjectId,
-      toggleProject,
+    ]
+  );
+  const actions = useMemo(
+    () => ({
       openNewChat,
       createChat,
       takeFirstMessage,
       deleteChat,
       deleteProject,
-    ]
+    }),
+    [openNewChat, createChat, takeFirstMessage, deleteChat, deleteProject]
+  );
+  const expansion = useMemo(
+    () => ({ expandedProjectIds, toggleProject }),
+    [expandedProjectIds, toggleProject]
   );
 
   return (
-    <DashboardProjectsContext.Provider value={value}>
-      {children}
-    </DashboardProjectsContext.Provider>
+    <DashboardProjectsContext value={value}>
+      <ProjectActionsContext value={actions}>
+        <ExpansionContext value={expansion}>{children}</ExpansionContext>
+      </ProjectActionsContext>
+    </DashboardProjectsContext>
   );
 }
 

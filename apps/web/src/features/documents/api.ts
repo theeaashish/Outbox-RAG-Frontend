@@ -16,6 +16,18 @@ export const PDF_CONTENT_TYPE = "application/pdf";
 
 type RequestOptions = { signal?: AbortSignal };
 
+export function getProjectDocumentSummary(
+  projectIds: string[],
+  signal: AbortSignal
+) {
+  const params = new URLSearchParams();
+  for (const id of projectIds) params.append("project_ids", id);
+  return apiClient.get<{ counts: Record<string, number>; recent: Document[] }>(
+    `/api/v1/projects/document-summary?${params}`,
+    { signal }
+  );
+}
+
 export function listDocuments(
   knowledgeBaseId: string,
   options: RequestOptions = {}
