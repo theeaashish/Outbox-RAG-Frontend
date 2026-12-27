@@ -179,10 +179,10 @@ function SourceRow({
     >
       <span
         className={cx(
-          "shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium tabular-nums transition-colors",
+          "inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1.5 text-[10.5px] font-medium leading-none tabular-nums transition-colors",
           isHighlighted
             ? "bg-accent-600 text-white dark:bg-accent-500 dark:text-white"
-            : "bg-black/[0.045] text-neutral-600 dark:bg-white/[0.08] dark:text-neutral-300"
+            : "bg-black/[0.06] text-neutral-600 dark:bg-white/[0.09] dark:text-neutral-300"
         )}
       >
         {source.citation}

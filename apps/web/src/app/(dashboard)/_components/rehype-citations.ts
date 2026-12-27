@@ -6,6 +6,8 @@ type HtmlParent = Pick<HtmlElement, "children">;
 const CITATION_PATTERN =
   /(?<!\[)\[([1-9]\d*)\](?!\])|【([1-9]\d*)】|［([1-9]\d*)］/g;
 const LITERAL_ELEMENTS = new Set(["a", "code", "pre"]);
+// Capture a short trailing token so the browser never orphan-wraps a citation onto its own line.
+const TRAILING_TOKEN_PATTERN = /^([\s\S]*?)(?<!\S)(\S{1,24})([ \t]*)$/;
 
 /** Turn the backend's [n] (or fullwidth 【n】) citation syntax into links after Markdown is parsed. */
 export function rehypeCitations() {
@@ -34,36 +36,67 @@ function makeCitationElement(citation: number, label: string): HtmlElement {
 }
 
 function bindTrailingSpace(text: string): string {
-  // Replace a single trailing space before a citation with NBSP so citations don't orphan-wrap onto a new line.
+  // Replace trailing spaces before a citation with NBSP when the preceding token is too long to wrap.
   return text.replace(/(\S)[ \t]+$/, "$1\u00A0");
+}
+
+function splitTrailingToken(text: string): {
+  prefix: string;
+  tail: string | null;
+} {
+  const match = TRAILING_TOKEN_PATTERN.exec(text);
+  if (!match) {
+    return { prefix: bindTrailingSpace(text), tail: null };
+  }
+
+  const prefix = match[1] ?? "";
+  const token = match[2] ?? "";
+  const trailingSpace = match[3] ? "\u202F" : "";
+  return { prefix, tail: `${token}${trailingSpace}` };
 }
 
 function citationNodes(text: string): HtmlElement["children"] {
   const nodes: HtmlElement["children"] = [];
   let offset = 0;
   let pendingGroup: HtmlElement[] = [];
+  let pendingTail: string | null = null;
 
   const flushGroup = () => {
     if (pendingGroup.length === 0) return;
-    if (pendingGroup.length === 1) {
-      nodes.push(pendingGroup[0]!);
-    } else {
+
+    const citationNode: HtmlElement =
+      pendingGroup.length === 1
+        ? pendingGroup[0]!
+        : {
+            type: "element",
+            tagName: "span",
+            properties: {
+              className: [
+                "inline-flex",
+                "items-center",
+                "gap-1",
+                "whitespace-nowrap",
+                "align-[0.14em]",
+              ],
+            },
+            children: pendingGroup,
+          };
+
+    if (pendingTail) {
       nodes.push({
         type: "element",
         tagName: "span",
         properties: {
-          className: [
-            "inline-flex",
-            "items-baseline",
-            "gap-0.5",
-            "whitespace-nowrap",
-            "align-baseline",
-          ],
+          className: ["whitespace-nowrap"],
         },
-        children: pendingGroup,
+        children: [{ type: "text", value: pendingTail }, citationNode],
       });
+    } else {
+      nodes.push(citationNode);
     }
+
     pendingGroup = [];
+    pendingTail = null;
   };
 
   for (const match of text.matchAll(CITATION_PATTERN)) {
@@ -78,7 +111,11 @@ function citationNodes(text: string): HtmlElement["children"] {
     if (!isAdjacentCitation) {
       flushGroup();
       if (between) {
-        nodes.push({ type: "text", value: bindTrailingSpace(between) });
+        const { prefix, tail } = splitTrailingToken(between);
+        if (prefix) {
+          nodes.push({ type: "text", value: prefix });
+        }
+        pendingTail = tail;
       }
     }
 
