@@ -10,15 +10,30 @@ const sourceSchema = z.looseObject({
   document_id: z.uuid().nullable().optional(),
   document_name: z.string(),
   chunk_index: z.number().int().nonnegative(),
-  score: z.number(),
+  score: z.number().nullable().optional(),
   page_start: z.number().int().nullable().optional(),
   page_end: z.number().int().nullable().optional(),
 });
 
-const metadataSchema = z.strictObject({
+const legacyMetadataSchema = z.strictObject({
   conversationId: z.uuid(),
   sourceCount: z.number().int().nonnegative(),
 });
+
+export const balancedMetadataSchema = z.strictObject({
+  conversationId: z.uuid(),
+  effort: z.literal("balanced"),
+});
+
+export function isBalancedMetadataValue(
+  value: unknown,
+  conversationId: string
+): boolean {
+  const parsed = balancedMetadataSchema.safeParse(value);
+  return parsed.success && parsed.data.conversationId === conversationId;
+}
+
+const metadataSchema = z.union([legacyMetadataSchema, balancedMetadataSchema]);
 
 const citationsSchema = z.strictObject({
   sources: z.array(
@@ -45,7 +60,7 @@ const sourcesFinalSourceSchema = sourceSchema
       document_id: item.document_id ?? item.documentId ?? null,
       document_name: item.document_name ?? item.documentName ?? "",
       chunk_index: item.chunk_index ?? item.chunkIndex ?? 0,
-      score: item.score,
+      score: item.score ?? null,
       is_cited: item.is_cited ?? item.isCited ?? false,
       page_start: item.page_start ?? null,
       page_end: item.page_end ?? null,
@@ -88,9 +103,11 @@ export interface AgUiRunFence {
   phase: AgUiRunPhase;
   runId?: string;
   sourceCount?: number;
+  effort?: "balanced";
   metadataSeen: boolean;
   citationsSeen: boolean;
   assistantMessageId?: string;
+  textContentSeen?: boolean;
   sourcesFinalSeen?: boolean;
   textEnded?: boolean;
   terminal?: AgUiRunTerminal;
@@ -107,6 +124,7 @@ export type CustomEventResult =
 
 export type ChatFailureKind =
   | "validation"
+  | "effort-unavailable"
   | "authentication"
   | "authorization"
   | "not-found"
@@ -118,6 +136,20 @@ export type ChatFailureKind =
   | "protocol"
   | "internal"
   | "unexpected";
+
+export const BALANCED_DISABLED_BACKEND_MESSAGE =
+  "Balanced mode is not enabled yet";
+
+export function isBalancedDisabledError(error: unknown): boolean {
+  if (!isApiError(error) || error.status !== 400) return false;
+  const data = error.data;
+  if (typeof data !== "object" || data === null) return false;
+  const nested = "error" in data ? data.error : null;
+  if (typeof nested !== "object" || nested === null) return false;
+  return (
+    "message" in nested && nested.message === BALANCED_DISABLED_BACKEND_MESSAGE
+  );
+}
 
 export interface ChatFailure {
   kind: ChatFailureKind;
@@ -163,8 +195,12 @@ export function observeRunEvent(
 
   if (chunk.type === "TEXT_MESSAGE_START") {
     if (
+      !run.metadataSeen ||
+      !run.citationsSeen ||
       run.assistantMessageId ||
-      !chunk.messageId ||
+      run.sourcesFinalSeen ||
+      typeof chunk.messageId !== "string" ||
+      chunk.messageId.length === 0 ||
       chunk.role !== "assistant"
     ) {
       return "protocol-error";
@@ -173,8 +209,28 @@ export function observeRunEvent(
     return "accepted";
   }
 
+  if (chunk.type === "TEXT_MESSAGE_CONTENT") {
+    if (
+      !run.metadataSeen ||
+      !run.citationsSeen ||
+      !run.assistantMessageId ||
+      run.textEnded ||
+      run.sourcesFinalSeen ||
+      chunk.messageId !== run.assistantMessageId ||
+      typeof chunk.delta !== "string"
+    ) {
+      return "protocol-error";
+    }
+    if (chunk.delta.length > 0) {
+      run.textContentSeen = true;
+    }
+    return "accepted";
+  }
+
   if (chunk.type === "TEXT_MESSAGE_END") {
     if (
+      !run.metadataSeen ||
+      !run.citationsSeen ||
       !run.assistantMessageId ||
       chunk.messageId !== run.assistantMessageId ||
       run.textEnded
@@ -197,6 +253,9 @@ export function observeRunEvent(
     } else {
       if (
         (outcome !== undefined && outcome !== "success") ||
+        !run.metadataSeen ||
+        !run.citationsSeen ||
+        !run.textContentSeen ||
         !run.sourcesFinalSeen ||
         !run.textEnded
       ) {
@@ -223,13 +282,23 @@ export function observeCustomEvent(
     if (
       !parsed.success ||
       run.metadataSeen ||
+      run.citationsSeen ||
+      run.assistantMessageId ||
+      run.sourcesFinalSeen ||
+      run.textEnded ||
       parsed.data.conversationId !== run.conversationId
     ) {
       return { type: "protocol-error" };
     }
 
     run.metadataSeen = true;
-    run.sourceCount = parsed.data.sourceCount;
+    if ("sourceCount" in parsed.data) {
+      run.sourceCount = parsed.data.sourceCount;
+      run.effort = undefined;
+    } else {
+      run.sourceCount = undefined;
+      run.effort = "balanced";
+    }
     return { type: "accepted" };
   }
 
@@ -239,7 +308,12 @@ export function observeCustomEvent(
       !parsed.success ||
       !run.metadataSeen ||
       run.citationsSeen ||
-      parsed.data.sources.length !== run.sourceCount
+      run.assistantMessageId ||
+      run.sourcesFinalSeen ||
+      run.textEnded ||
+      (run.sourceCount !== undefined
+        ? parsed.data.sources.length !== run.sourceCount
+        : run.effort !== "balanced")
     ) {
       return { type: "protocol-error" };
     }
@@ -254,7 +328,10 @@ export function observeCustomEvent(
       !parsed.success ||
       !run.metadataSeen ||
       !run.citationsSeen ||
-      run.sourcesFinalSeen
+      !run.assistantMessageId ||
+      !run.textContentSeen ||
+      run.sourcesFinalSeen ||
+      run.textEnded
     ) {
       return { type: "protocol-error" };
     }
@@ -307,6 +384,13 @@ export function classifyChatFailure(options: {
         message: "The assistant response timed out. Please try again.",
         reconcile: true,
       };
+    case "FINALIZATION_TIMEOUT":
+      return {
+        kind: "timeout",
+        message:
+          "Saving the answer timed out. Check this chat for the answer before sending again.",
+        reconcile: true,
+      };
     case "OUTPUT_LIMIT":
       return {
         kind: "output-limit",
@@ -346,6 +430,15 @@ export function classifyChatFailure(options: {
       };
     case "PROTOCOL_ERROR":
       return protocolFailure();
+  }
+
+  if (isBalancedDisabledError(options.error)) {
+    return {
+      kind: "effort-unavailable",
+      message:
+        "Balanced mode isn’t available right now. Choose Fast to send your message.",
+      reconcile: false,
+    };
   }
 
   if (isApiError(options.error)) {
