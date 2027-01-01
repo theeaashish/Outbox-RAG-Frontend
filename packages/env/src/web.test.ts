@@ -37,4 +37,24 @@ describe("getWebEnv", () => {
     const { getWebEnv } = await import("./web");
     expect(() => getWebEnv()).toThrow();
   });
+
+  it("enables NEXT_PUBLIC_BALANCED_ENABLED only for the literal string true", async () => {
+    delete process.env.NEXT_PUBLIC_BALANCED_ENABLED;
+    let mod = await import("./web");
+    expect(mod.getWebEnv().NEXT_PUBLIC_BALANCED_ENABLED).toBe(false);
+
+    for (const value of ["false", "TRUE", "True", "1", "yes", " true ", ""]) {
+      vi.resetModules();
+      vi.stubEnv("NODE_ENV", "test");
+      vi.stubEnv("NEXT_PUBLIC_BALANCED_ENABLED", value);
+      mod = await import("./web");
+      expect(mod.getWebEnv().NEXT_PUBLIC_BALANCED_ENABLED).toBe(false);
+    }
+
+    vi.resetModules();
+    vi.stubEnv("NODE_ENV", "test");
+    vi.stubEnv("NEXT_PUBLIC_BALANCED_ENABLED", "true");
+    mod = await import("./web");
+    expect(mod.getWebEnv().NEXT_PUBLIC_BALANCED_ENABLED).toBe(true);
+  });
 });

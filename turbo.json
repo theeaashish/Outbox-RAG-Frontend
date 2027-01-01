@@ -13,7 +13,11 @@
         ".env.production",
         ".env.production.local"
       ],
-      "env": ["DATABASE_URL", "NEXT_PUBLIC_API_URL"],
+      "env": [
+        "DATABASE_URL",
+        "NEXT_PUBLIC_API_URL",
+        "NEXT_PUBLIC_BALANCED_ENABLED"
+      ],
       "outputs": [".next/**", "!.next/cache/**", "dist/**", "src/generated/**"]
     },
     "lint": {
