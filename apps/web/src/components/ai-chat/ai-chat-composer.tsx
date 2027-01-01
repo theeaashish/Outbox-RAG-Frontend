@@ -28,7 +28,8 @@ import {
   popoverSurfaceClassName,
 } from "./popover-surface";
 import { ProjectMenu, projectTriggerClassName } from "./project-menu";
-import type { Model } from "./constants";
+import { DEFAULT_EFFORT, type ChatEffort, type Model } from "./constants";
+import { EffortUnavailableNotice } from "./effort-unavailable-notice";
 import type {
   ChatModelOption,
   ComposerAttachment,
@@ -52,10 +53,13 @@ export interface AiChatComposerProps extends AddMenuProps {
   onChange: (value: string) => void;
 
   model: Model;
-  effort: number;
+  effort: ChatEffort;
+  balancedEnabled?: boolean;
+  effortNotice?: string | null;
+  onDismissEffortNotice?: () => void;
 
   onModelChange?: (model: Model) => void;
-  onEffortChange?: (effort: number) => void;
+  onEffortChange?: (effort: ChatEffort) => void;
 
   models?: readonly ChatModelOption[];
 
@@ -108,6 +112,9 @@ export const AiChatComposer = memo(function AiChatComposer({
   onChange,
   model,
   effort,
+  balancedEnabled = false,
+  effortNotice,
+  onDismissEffortNotice,
   onModelChange,
   onEffortChange,
   models,
@@ -273,29 +280,47 @@ export const AiChatComposer = memo(function AiChatComposer({
 
   return (
     <div className={cn("w-full", className)}>
+      {effortNotice && onEffortChange ? (
+        <EffortUnavailableNotice
+          message={effortNotice}
+          onSwitchToFast={() => {
+            onEffortChange(DEFAULT_EFFORT);
+            textareaRef.current?.focus();
+          }}
+          onDismiss={
+            onDismissEffortNotice &&
+            (() => {
+              onDismissEffortNotice();
+              textareaRef.current?.focus();
+            })
+          }
+        />
+      ) : null}
       {/* Offscreen ghost: measures text against the pill-mode width so multiline
           detection never feeds back through the wider multiline layout. */}
       <div
         ref={ghostRef}
         aria-hidden="true"
-        className="pointer-events-none fixed top-0 -left-2499.75 invisible select-none whitespace-pre-wrap wrap-break-word text-sm leading-snug"
+        className="pointer-events-none fixed top-0 -left-2499.75 invisible select-none whitespace-pre-wrap wrap-break-word text-base leading-snug sm:text-sm"
         style={{ width: `${ghostWidth}px` }}
       />
 
-      <form onSubmit={handleFormSubmit} aria-busy={isBusy} className="relative">
-        {/* Single CSS Grid container: flat, borderless/hairline surface with zero
-            drop shadow (rule 7.2, avoid-2). */}
+      <form
+        onSubmit={handleFormSubmit}
+        aria-busy={isBusy}
+        className="relative @container"
+      >
         <div
           {...controlData?.surface}
           ref={containerRef}
           onMouseDown={handleContainerMouseDown}
           className={cn(
-            "pointer-events-auto relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center transition-[border-radius,padding,border-color] duration-150 ease-out",
+            "pointer-events-auto relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center transition-[border-radius,padding,border-color] duration-150 ease-out motion-reduce:transition-none",
             "border border-black/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#1b1b1b]",
             "has-[textarea:focus]:border-black/[0.14] dark:has-[textarea:focus]:border-white/[0.15]",
             isMultiline
               ? "gap-y-1.5 rounded-[18px] p-2"
-              : "gap-x-1.5 rounded-[24px] p-1.5"
+              : "gap-x-1.5 rounded-[24px] p-1.5 @max-[480px]:gap-x-1 @max-[480px]:gap-y-1.5 @max-[480px]:rounded-[18px] @max-[480px]:p-2"
           )}
         >
           <div
@@ -304,7 +329,7 @@ export const AiChatComposer = memo(function AiChatComposer({
               "shrink-0 justify-self-start",
               isMultiline
                 ? "col-start-1 row-start-2 pt-0.5"
-                : "col-start-1 row-start-1"
+                : "col-start-1 row-start-1 @max-[480px]:row-start-2 @max-[480px]:pt-0.5"
             )}
           >
             <AddMenu {...addMenuProps} />
@@ -315,7 +340,7 @@ export const AiChatComposer = memo(function AiChatComposer({
               "min-w-0",
               isMultiline
                 ? "col-span-3 row-start-1 w-full px-2 pt-1 pb-0.5"
-                : "col-start-2 row-start-1 px-1"
+                : "col-start-2 row-start-1 px-1 @max-[480px]:col-span-3 @max-[480px]:w-full @max-[480px]:px-2 @max-[480px]:pt-1 @max-[480px]:pb-0.5"
             )}
           >
             <textarea
@@ -328,7 +353,7 @@ export const AiChatComposer = memo(function AiChatComposer({
               rows={1}
               disabled={controlsDisabled}
               className={cn(
-                "block w-full resize-none bg-transparent text-[14px] text-neutral-900 placeholder:text-neutral-400 outline-none focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 scrollbar-none dark:text-neutral-100 dark:placeholder:text-neutral-500 [&::-webkit-scrollbar]:hidden",
+                "block w-full resize-none bg-transparent text-start text-base sm:text-sm text-neutral-900 placeholder:text-neutral-500 outline-none focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 scrollbar-none dark:text-neutral-100 dark:placeholder:text-neutral-400 [&::-webkit-scrollbar]:hidden",
                 isMultiline
                   ? "leading-relaxed"
                   : "overflow-hidden py-1 leading-snug"
@@ -339,15 +364,16 @@ export const AiChatComposer = memo(function AiChatComposer({
           <div
             ref={actionsRef}
             className={cn(
-              "shrink-0 justify-self-end",
+              "min-w-0 max-w-full justify-self-end",
               isMultiline
-                ? "col-start-3 row-start-2 pt-0.5"
-                : "col-start-3 row-start-1"
+                ? "col-start-2 col-span-2 row-start-2 pt-0.5"
+                : "col-start-3 row-start-1 shrink-0 @max-[480px]:col-start-2 @max-[480px]:col-span-2 @max-[480px]:row-start-2 @max-[480px]:pt-0.5 @max-[480px]:shrink"
             )}
           >
             <ComposerActions
               model={model}
               effort={effort}
+              balancedEnabled={balancedEnabled}
               onModelChange={onModelChange}
               onEffortChange={onEffortChange}
               disabled={controlsDisabled}

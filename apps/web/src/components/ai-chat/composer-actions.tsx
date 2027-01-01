@@ -7,14 +7,15 @@ import {
 } from "@hugeicons/core-free-icons";
 import { BoardButton } from "@repo/ui";
 import { ModelMenu } from "./model-menu";
-import type { Model } from "./constants";
+import type { ChatEffort, Model } from "./constants";
 import type { ChatModelOption, DataAttributes } from "./types";
 
 interface ComposerActionsProps {
   model: Model;
-  effort: number;
+  effort: ChatEffort;
+  balancedEnabled?: boolean;
   onModelChange?: (model: Model) => void;
-  onEffortChange?: (effort: number) => void;
+  onEffortChange?: (effort: ChatEffort) => void;
   disabled: boolean;
   modelSelectorDisabled?: boolean;
   effortSelectorDisabled?: boolean;
@@ -30,6 +31,7 @@ interface ComposerActionsProps {
 export function ComposerActions({
   model,
   effort,
+  balancedEnabled = false,
   onModelChange,
   onEffortChange,
   disabled,
@@ -46,10 +48,11 @@ export function ComposerActions({
   const isBusy = isGenerating || isCancelling;
 
   return (
-    <div className="flex shrink-0 items-center gap-1">
+    <div className="flex min-w-0 max-w-full items-center gap-1">
       <ModelMenu
         model={model}
         effort={effort}
+        balancedEnabled={balancedEnabled}
         onModelChange={onModelChange}
         onEffortChange={onEffortChange}
         disabled={disabled}
@@ -90,7 +93,7 @@ export function ComposerActions({
               ? "Stop generation"
               : "Send message"
         }
-        className="size-7 rounded-full"
+        className="size-7 shrink-0 rounded-full"
       >
         {isCancelling ? (
           <HugeiconsIcon

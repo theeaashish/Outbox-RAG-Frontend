@@ -4,7 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { cn, Popover, PopoverContent, PopoverTrigger } from "@repo/ui";
-import { EFFORT_LEVELS, type Model } from "./constants";
+import {
+  DEFAULT_EFFORT,
+  getEffortLabel,
+  getEffortOption,
+  isChatEffort,
+  type ChatEffort,
+  type Model,
+} from "./constants";
 import type { ChatModelOption } from "./types";
 import { EffortSlider } from "./effort-slider";
 import { MenuDivider } from "./menu-items";
@@ -16,20 +23,20 @@ import {
 
 export interface ModelMenuProps {
   model: Model;
-  effort: number;
+  effort: ChatEffort;
+  balancedEnabled?: boolean;
   onModelChange?: (model: Model) => void;
-  onEffortChange?: (effort: number) => void;
+  onEffortChange?: (effort: ChatEffort) => void;
   disabled?: boolean;
   modelSelectorDisabled?: boolean;
   effortSelectorDisabled?: boolean;
   models?: readonly ChatModelOption[];
 }
 
-const MAX_EFFORT_INDEX = EFFORT_LEVELS.length - 1;
-
 export function ModelMenu({
   model,
   effort,
+  balancedEnabled = false,
   onModelChange,
   onEffortChange,
   disabled = false,
@@ -39,13 +46,15 @@ export function ModelMenu({
 }: ModelMenuProps) {
   const [open, setOpen] = useState(false);
 
-  const safeEffort = Number.isFinite(effort)
-    ? Math.min(Math.max(Math.round(effort), 0), MAX_EFFORT_INDEX)
-    : 0;
+  const safeEffort: ChatEffort =
+    balancedEnabled && isChatEffort(effort) ? effort : DEFAULT_EFFORT;
+  const effortLabel = getEffortLabel(safeEffort);
+  const fastOption = getEffortOption("fast");
 
   const canSelectModel =
     !disabled && !modelSelectorDisabled && models.length > 0;
-  const canSelectEffort = !disabled && !effortSelectorDisabled;
+  const canSelectEffort =
+    balancedEnabled && !disabled && !effortSelectorDisabled;
   const isTriggerDisabled = disabled || (!canSelectModel && !canSelectEffort);
 
   useEffect(() => {
@@ -79,12 +88,19 @@ export function ModelMenu({
 
   const displayLabel =
     selectedModel?.shortLabel ?? selectedModel?.label ?? model;
+  const fullModelLabel = selectedModel?.label ?? model;
 
   const triggerTitle = disabled
-    ? (selectedModel?.label ?? model)
+    ? fullModelLabel
     : isTriggerDisabled
       ? "Model selection is currently unavailable"
-      : (selectedModel?.label ?? model);
+      : balancedEnabled
+        ? `${fullModelLabel} (${effortLabel})`
+        : fullModelLabel;
+
+  const triggerAriaLabel = balancedEnabled
+    ? `Model: ${fullModelLabel}, Effort: ${effortLabel}`
+    : `Model: ${fullModelLabel}`;
 
   return (
     <Popover open={isOpen} onOpenChange={handleOpenChange}>
@@ -94,24 +110,29 @@ export function ModelMenu({
             type="button"
             disabled={isTriggerDisabled}
             title={triggerTitle}
-            aria-label={`Model: ${selectedModel?.label ?? model}`}
+            aria-label={triggerAriaLabel}
             className={cn(
-              "inline-flex h-7 cursor-pointer items-center rounded-full px-2 text-xs font-medium text-neutral-500 transition-colors hover:bg-black/[0.05] hover:text-neutral-900 focus:outline-none focus-visible:ring-1 focus-visible:ring-neutral-400/60 disabled:cursor-not-allowed disabled:opacity-45 dark:text-neutral-400 dark:hover:bg-white/[0.07] dark:hover:text-neutral-100",
+              "inline-flex h-7 min-w-0 max-w-full cursor-pointer items-center rounded-full px-2 text-xs font-medium text-neutral-600 transition-[background-color,color,transform] duration-150 ease-out hover:bg-black/[0.05] hover:text-neutral-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100 dark:text-neutral-300 dark:hover:bg-white/[0.07] dark:hover:text-neutral-100",
               isOpen &&
                 "bg-black/[0.05] text-neutral-900 dark:bg-white/[0.07] dark:text-neutral-100"
             )}
           />
         }
       >
-        <span className="inline-flex items-center gap-1">
-          <span className="max-w-44 truncate">{displayLabel}</span>
+        <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+          <span className="min-w-0 max-w-44 truncate">{displayLabel}</span>
+          {balancedEnabled ? (
+            <span className="shrink-0 whitespace-nowrap font-normal text-neutral-600 dark:text-neutral-400">
+              {effortLabel}
+            </span>
+          ) : null}
           <HugeiconsIcon
             icon={ArrowDown01Icon}
             size={13}
             strokeWidth={1.75}
             aria-hidden="true"
             className={cn(
-              "text-neutral-400 transition-transform duration-200 dark:text-neutral-500",
+              "shrink-0 text-neutral-400 transition-transform duration-150 ease-out motion-reduce:transition-none dark:text-neutral-500",
               isOpen && "rotate-180"
             )}
           />
@@ -122,7 +143,10 @@ export function ModelMenu({
         side="top"
         align="end"
         sideOffset={10}
-        className={cn(popoverSurfaceClassName, "w-72")}
+        className={cn(
+          popoverSurfaceClassName,
+          "max-h-(--available-height) w-72 max-w-[calc(100vw-2rem)] overflow-y-auto *:shrink-0"
+        )}
       >
         <p className={cn(menuHeadingClassName, "pt-1.5")}>Models</p>
 
@@ -142,29 +166,30 @@ export function ModelMenu({
         <MenuDivider className="my-1.5" />
 
         <div className="px-2.5 pb-2.5">
-          <div className="flex items-baseline justify-between gap-2">
+          <div className="flex items-baseline gap-1.5">
             <span className="text-xs text-neutral-500 dark:text-neutral-400">
               Effort
             </span>
             <span className="text-xs font-medium text-neutral-900 dark:text-neutral-100">
-              {EFFORT_LEVELS[safeEffort]}
+              {effortLabel}
             </span>
           </div>
 
-          <div className="mt-2 flex items-center justify-between text-[11px] text-neutral-400">
-            <span>Faster</span>
-            <span>Smarter</span>
-          </div>
-
-          <EffortSlider
-            className="mt-1"
-            value={safeEffort}
-            disabled={!canSelectEffort}
-            onChange={(next) => {
-              if (!canSelectEffort) return;
-              onEffortChange?.(next);
-            }}
-          />
+          {balancedEnabled ? (
+            <EffortSlider
+              className="mt-2"
+              value={safeEffort}
+              disabled={!canSelectEffort}
+              onChange={(next) => {
+                if (!canSelectEffort) return;
+                onEffortChange?.(next);
+              }}
+            />
+          ) : (
+            <p className="mt-1.5 text-[11.5px] leading-snug text-pretty text-neutral-500 dark:text-neutral-400">
+              {fastOption.hint}
+            </p>
+          )}
         </div>
       </PopoverContent>
     </Popover>
