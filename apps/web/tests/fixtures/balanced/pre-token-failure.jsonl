@@ -1,0 +1,16 @@
+{"type":"RUN_STARTED","threadId":"11111111-1111-4111-8111-111111111111","runId":"run-pre-token-failure","protocolVersion":"1.0"}
+{"type":"CUSTOM","name":"metadata","value":{"conversationId":"11111111-1111-4111-8111-111111111111","effort":"balanced"}}
+{"type":"STEP_STARTED","stepName":"planning"}
+{"type":"REASONING_START","messageId":"1dc21a90-4b8c-4f2c-97bf-b5420b4aac70"}
+{"type":"REASONING_MESSAGE_START","messageId":"f98f2b47-c163-47ef-afa4-1c7358c961b0","role":"reasoning"}
+{"type":"REASONING_MESSAGE_CONTENT","messageId":"f98f2b47-c163-47ef-afa4-1c7358c961b0","delta":"Searching your knowledge base with one focused query."}
+{"type":"REASONING_MESSAGE_END","messageId":"f98f2b47-c163-47ef-afa4-1c7358c961b0"}
+{"type":"REASONING_END","messageId":"1dc21a90-4b8c-4f2c-97bf-b5420b4aac70"}
+{"type":"STEP_FINISHED","stepName":"planning"}
+{"type":"STEP_STARTED","stepName":"retrieving"}
+{"type":"TOOL_CALL_START","toolCallId":"50859134-e990-4aee-91f3-19097d17bad3","toolCallName":"search_sources","parentMessageId":"22222222-2222-4222-8222-222222222222"}
+{"type":"TOOL_CALL_ARGS","toolCallId":"50859134-e990-4aee-91f3-19097d17bad3","delta":"{\"query\": \"idempotency key retries\", \"limit\": 4}"}
+{"type":"TOOL_CALL_END","toolCallId":"50859134-e990-4aee-91f3-19097d17bad3"}
+{"type":"TOOL_CALL_RESULT","messageId":"46c3ae9e-537d-457b-87af-8fea8e18104b","toolCallId":"50859134-e990-4aee-91f3-19097d17bad3","content":"{\"status\": \"error\", \"code\": \"search_unavailable\"}","role":"tool"}
+{"type":"STEP_FINISHED","stepName":"retrieving"}
+{"type":"RUN_ERROR","message":"Assistant generation failed","code":"PROVIDER_ERROR"}

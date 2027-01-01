@@ -1,0 +1,9 @@
+{"type":"RUN_STARTED","threadId":"11111111-1111-4111-8111-111111111111","runId":"run-finalization-timeout","protocolVersion":"1.0"}
+{"type":"CUSTOM","name":"metadata","value":{"conversationId":"11111111-1111-4111-8111-111111111111","effort":"balanced"}}
+{"type":"CUSTOM","name":"citations","value":{"sources":[{"citation":1,"document_id":"33333333-3333-4333-8333-333333333331","document_name":"orders_api.md","chunk_index":0,"score":0.84}]}}
+{"type":"STEP_STARTED","stepName":"synthesizing"}
+{"type":"TEXT_MESSAGE_START","messageId":"22222222-2222-4222-8222-222222222222","role":"assistant"}
+{"type":"TEXT_MESSAGE_CONTENT","messageId":"22222222-2222-4222-8222-222222222222","delta":"Idempotency keys last 24 hours [1]."}
+{"type":"STEP_FINISHED","stepName":"synthesizing"}
+{"type":"TEXT_MESSAGE_END","messageId":"22222222-2222-4222-8222-222222222222"}
+{"type":"RUN_ERROR","message":"Assistant response timed out while saving","code":"FINALIZATION_TIMEOUT"}

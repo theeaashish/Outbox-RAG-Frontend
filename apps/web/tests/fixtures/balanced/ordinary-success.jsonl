@@ -1,0 +1,28 @@
+{"type":"RUN_STARTED","threadId":"11111111-1111-4111-8111-111111111111","runId":"run-ordinary-success","protocolVersion":"1.0"}
+{"type":"CUSTOM","name":"metadata","value":{"conversationId":"11111111-1111-4111-8111-111111111111","effort":"balanced"}}
+{"type":"STEP_STARTED","stepName":"planning"}
+{"type":"REASONING_START","messageId":"3d244df3-3d67-4033-9e10-baf05b18955b"}
+{"type":"REASONING_MESSAGE_START","messageId":"a1902d09-5d8f-43b2-bc90-6088397462c4","role":"reasoning"}
+{"type":"REASONING_MESSAGE_CONTENT","messageId":"a1902d09-5d8f-43b2-bc90-6088397462c4","delta":"Searching your knowledge base with two focused queries."}
+{"type":"REASONING_MESSAGE_END","messageId":"a1902d09-5d8f-43b2-bc90-6088397462c4"}
+{"type":"REASONING_END","messageId":"3d244df3-3d67-4033-9e10-baf05b18955b"}
+{"type":"STEP_FINISHED","stepName":"planning"}
+{"type":"STEP_STARTED","stepName":"retrieving"}
+{"type":"TOOL_CALL_START","toolCallId":"d6edce16-a930-4399-94bb-337e11e93fd4","toolCallName":"search_sources","parentMessageId":"22222222-2222-4222-8222-222222222222"}
+{"type":"TOOL_CALL_ARGS","toolCallId":"d6edce16-a930-4399-94bb-337e11e93fd4","delta":"{\"query\": \"idempotency key retries\", \"limit\": 4}"}
+{"type":"TOOL_CALL_END","toolCallId":"d6edce16-a930-4399-94bb-337e11e93fd4"}
+{"type":"TOOL_CALL_RESULT","messageId":"1dc67d4a-6c9f-4379-bd7e-93591553aee2","toolCallId":"d6edce16-a930-4399-94bb-337e11e93fd4","content":"{\"status\": \"ok\", \"matches\": 1, \"documents\": [\"orders_api.md\"]}","role":"tool"}
+{"type":"TOOL_CALL_START","toolCallId":"fa7916ec-504c-48a0-8893-ccf41ea12879","toolCallName":"search_sources","parentMessageId":"22222222-2222-4222-8222-222222222222"}
+{"type":"TOOL_CALL_ARGS","toolCallId":"fa7916ec-504c-48a0-8893-ccf41ea12879","delta":"{\"query\": \"partial refund rules\", \"limit\": 4}"}
+{"type":"TOOL_CALL_END","toolCallId":"fa7916ec-504c-48a0-8893-ccf41ea12879"}
+{"type":"TOOL_CALL_RESULT","messageId":"00eb8fe9-478d-476e-9ac1-69069e28322f","toolCallId":"fa7916ec-504c-48a0-8893-ccf41ea12879","content":"{\"status\": \"ok\", \"matches\": 1, \"documents\": [\"payments.md\"]}","role":"tool"}
+{"type":"STEP_FINISHED","stepName":"retrieving"}
+{"type":"CUSTOM","name":"citations","value":{"sources":[{"citation":1,"document_id":"33333333-3333-4333-8333-333333333331","document_name":"orders_api.md","chunk_index":0,"score":0.84},{"citation":2,"document_id":"33333333-3333-4333-8333-333333333332","document_name":"payments.md","chunk_index":1,"score":0.71}]}}
+{"type":"STEP_STARTED","stepName":"synthesizing"}
+{"type":"TEXT_MESSAGE_START","messageId":"22222222-2222-4222-8222-222222222222","role":"assistant"}
+{"type":"TEXT_MESSAGE_CONTENT","messageId":"22222222-2222-4222-8222-222222222222","delta":"Idempotency keys last 24 hours [1]. "}
+{"type":"TEXT_MESSAGE_CONTENT","messageId":"22222222-2222-4222-8222-222222222222","delta":"Partial refunds over 500 USD need approval [2]."}
+{"type":"STEP_FINISHED","stepName":"synthesizing"}
+{"type":"CUSTOM","name":"sources.final","value":{"sources":[{"citation":1,"documentId":"33333333-3333-4333-8333-333333333331","documentName":"orders_api.md","chunkIndex":0,"score":0.84,"isCited":true},{"citation":2,"documentId":"33333333-3333-4333-8333-333333333332","documentName":"payments.md","chunkIndex":1,"score":0.71,"isCited":true}]}}
+{"type":"TEXT_MESSAGE_END","messageId":"22222222-2222-4222-8222-222222222222"}
+{"type":"RUN_FINISHED","threadId":"11111111-1111-4111-8111-111111111111","runId":"run-ordinary-success","usage":[{"inputTokens":120,"outputTokens":18,"totalTokens":138}]}

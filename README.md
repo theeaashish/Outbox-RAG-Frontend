@@ -29,6 +29,8 @@ You’ll need Bun 1.4 or newer, Node.js 24, and a running Outbox API. For a loca
    NEXT_PUBLIC_API_URL=http://localhost:8000
    ```
 
+   To enable the **Balanced** search effort selector in local development, add `NEXT_PUBLIC_BALANCED_ENABLED=true` to `apps/web/.env.local` (only the literal value `true` enables it; default is off, and the value is fixed at build time). Keep the backend Balanced flag aligned; stream parsing stays tolerant when the selector is off.
+
    If the API uses a custom session cookie name, set `SESSION_COOKIE_NAME` to the same value. If you use a custom frontend origin, add it to the backend’s `CORS_ORIGINS`.
 
 3. Start the frontend from the repository root.
@@ -63,3 +65,17 @@ Run these from the repository root.
 | `bun run typecheck` | Check TypeScript types            |
 | `bun run test`      | Run workspace test scripts        |
 | `bun run format`    | Check workspace formatting        |
+
+### Balanced chat browser test
+
+Build and run each mode as a matching pair from `apps/web` (requires local Chrome). Do not run both modes against a single build:
+
+```bash
+# Enabled build + full suite
+NEXT_PUBLIC_BALANCED_ENABLED=true bun run build && NEXT_PUBLIC_BALANCED_ENABLED=true bun run test:balanced-chat-browser
+
+# Disabled build + disabled-mode checks
+NEXT_PUBLIC_BALANCED_ENABLED=false bun run build && NEXT_PUBLIC_BALANCED_ENABLED=false bun run test:balanced-chat-browser
+```
+
+When `NEXT_PUBLIC_BALANCED_ENABLED=true`, the full enabled suite runs and fails immediately if the built app does not expose the Balanced selector. When unset or any value other than `"true"`, the disabled-build checks run and verify the selector is hidden, requests send `"fast"`, and Balanced stream events remain tolerated.
