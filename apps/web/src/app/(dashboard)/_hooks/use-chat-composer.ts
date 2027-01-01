@@ -12,7 +12,7 @@ import { useChat, type UIMessage } from "@tanstack/ai-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  DEFAULT_EFFORT,
+  type ChatEffort,
   type ComposerMode,
   type ComposerStatus,
   type ComposerSubmitData,
@@ -23,19 +23,31 @@ import {
   type Message,
 } from "@/features/conversations";
 import {
-  classifyChatFailure,
   createAgUiChatConnection,
   mapBackendMessagesToUiMessages,
   mapUiMessagesToChatMessages,
   mapSavedMessage,
-  observeCustomEvent,
-  observeRunEvent,
+  protocolFailure,
   type AgUiRunFence,
   type ChatFailure,
   type ChatSource,
   type ChatStreamChunk,
 } from "@/features/chat";
 
+import {
+  canSubmitTurn,
+  dispatchRunChunk,
+  dispatchRunCustomEvent,
+  planPostReconcileSettlement,
+  planRunSettlement,
+} from "./chat-run";
+import {
+  shouldSuppressEmptyAssistantPlaceholder,
+  toThoughtsBinding,
+} from "./chat-thoughts-state";
+import { useChatThoughts } from "./use-chat-thoughts";
+import { useComposerEffort } from "./use-composer-effort";
+import type { ConversationDraftStore } from "./conversation-draft";
 import { useComposerModel } from "./use-composer-model";
 
 type SettlementPhase = "idle" | "stopping" | "reconciling";
@@ -44,12 +56,26 @@ interface ActiveRun extends AgUiRunFence {
   stopRequested: boolean;
   error?: unknown;
   baseMessages: UIMessage[];
+  prompt: string;
+  recoverDraft: () => void;
+}
+
+function hasSavedPrompt(run: ActiveRun, history: Message[]): boolean {
+  const previousIds = new Set(run.baseMessages.map((message) => message.id));
+  return history.some(
+    (message) =>
+      message.role === "user" &&
+      !previousIds.has(message.id) &&
+      message.content.trim() === run.prompt.trim()
+  );
 }
 
 interface UseChatComposerOptions {
   conversationId: string;
   history: Message[];
   reconcileHistory: () => Promise<Message[]>;
+  initialEffort?: ChatEffort;
+  draftStore: ConversationDraftStore;
 }
 
 const HISTORY_SYNC_ERROR =
@@ -59,6 +85,8 @@ export function useChatComposer({
   conversationId,
   history,
   reconcileHistory,
+  initialEffort,
+  draftStore,
 }: UseChatComposerOptions) {
   const queryClient = useQueryClient();
   const connection = useMemo(
@@ -70,10 +98,20 @@ export function useChatComposer({
   );
   const { model, setModel, modelOptions, isLoadingModels, shouldSendModel } =
     useComposerModel();
+  const { snapshot: thoughts, dispatch: dispatchThoughts } =
+    useChatThoughts(conversationId);
   const [baseMessages, setBaseMessages] = useState<UIMessage[]>();
   const [discardProvisional, setDiscardProvisional] = useState(false);
 
-  const [effort, setEffort] = useState(DEFAULT_EFFORT);
+  const {
+    effort,
+    setEffort,
+    balancedEnabled,
+    effortNotice,
+    setEffortNotice,
+    clearEffortNotice,
+    checkEffort,
+  } = useComposerEffort(initialEffort);
   const [mode, setMode] = useState<ComposerMode>("agent");
   const [sources, setSources] = useState<ChatSource[]>([]);
 
@@ -89,11 +127,7 @@ export function useChatComposer({
   const stopRef = useRef<() => void>(() => undefined);
 
   const isCurrentRun = useCallback((run: ActiveRun) => {
-    const current = activeRunRef.current;
-    return (
-      current?.conversationId === run.conversationId &&
-      current.epoch === run.epoch
-    );
+    return mountedRef.current && activeRunRef.current === run;
   }, []);
 
   const stopForProtocolFailure = useCallback(
@@ -103,34 +137,65 @@ export function useChatComposer({
       run.phase = "stopping";
       run.terminal = { type: "error", code: "PROTOCOL_ERROR" };
       run.error = new Error("Invalid AG-UI protocol event");
+      dispatchThoughts({
+        type: "settle",
+        ...toThoughtsBinding(run),
+        outcome: "error",
+        failure: protocolFailure(),
+      });
       setSources([]);
       setActiveAssistantId(null);
       setDiscardProvisional(true);
       setSettlement("reconciling");
       stopRef.current();
     },
-    [isCurrentRun]
+    [dispatchThoughts, isCurrentRun]
   );
 
   const handleChunk = useCallback(
     (chunk: ChatStreamChunk) => {
       const run = activeRunRef.current;
-      if (!run || run.conversationId !== conversationId) return;
-
-      if (observeRunEvent(run, chunk) === "protocol-error") {
-        stopForProtocolFailure(run);
+      if (!run || !isCurrentRun(run) || run.conversationId !== conversationId) {
         return;
       }
 
-      if (
-        run.phase === "active" &&
-        chunk.type === "TEXT_MESSAGE_START" &&
-        chunk.role === "assistant"
-      ) {
-        setActiveAssistantId(chunk.messageId);
+      const action = dispatchRunChunk(run, chunk);
+      if (action.type === "protocol-error") {
+        stopForProtocolFailure(run);
+        return;
+      }
+      if (action.type === "assistant-started") {
+        setActiveAssistantId(action.messageId);
+        if (action.balancedRunId) {
+          dispatchThoughts({
+            type: "attach-assistant",
+            conversationId: run.conversationId,
+            epoch: run.epoch,
+            runId: action.balancedRunId,
+            assistantMessageId: action.messageId,
+          });
+        }
+        return;
+      }
+      if (action.type === "text-content-seen") {
+        dispatchThoughts({
+          type: "text-content",
+          conversationId: run.conversationId,
+          epoch: run.epoch,
+          runId: action.balancedRunId,
+        });
+        return;
+      }
+      if (action.type === "run-terminal") {
+        dispatchThoughts({
+          type: "settle",
+          ...toThoughtsBinding(run),
+          outcome: action.outcome,
+          ...(action.failure ? { failure: action.failure } : {}),
+        });
       }
     },
-    [conversationId, stopForProtocolFailure]
+    [conversationId, dispatchThoughts, isCurrentRun, stopForProtocolFailure]
   );
 
   const handleCustomEvent = useCallback(
@@ -138,15 +203,36 @@ export function useChatComposer({
       const run = activeRunRef.current;
       if (
         !run ||
+        !isCurrentRun(run) ||
         run.conversationId !== conversationId ||
         run.phase !== "active"
       ) {
         return;
       }
 
-      const result = observeCustomEvent(run, eventType, data);
-      if (result.type === "citations") setSources(result.sources);
-      if (result.type === "sources.final") setSources(result.sources);
+      const result = dispatchRunCustomEvent(run, eventType, data);
+      if (result.type === "balanced.metadata") {
+        dispatchThoughts({
+          type: "reserve",
+          conversationId: run.conversationId,
+          epoch: run.epoch,
+          runId: result.runId,
+        });
+        return;
+      }
+      if (result.type === "balanced.progress") {
+        dispatchThoughts({
+          type: "progress",
+          conversationId: run.conversationId,
+          epoch: run.epoch,
+          runId: result.runId,
+          event: result.event,
+        });
+        return;
+      }
+      if (result.type === "citations" || result.type === "sources.final") {
+        setSources(result.sources);
+      }
       if (result.type === "conversation.title") {
         applyConversationTitleToCache(queryClient, {
           conversationId: result.conversationId,
@@ -155,12 +241,18 @@ export function useChatComposer({
       }
       if (result.type === "protocol-error") stopForProtocolFailure(run);
     },
-    [conversationId, queryClient, stopForProtocolFailure]
+    [
+      conversationId,
+      dispatchThoughts,
+      isCurrentRun,
+      queryClient,
+      stopForProtocolFailure,
+    ]
   );
 
   const handleError = useCallback((error: Error) => {
     const run = activeRunRef.current;
-    if (!run || run.stopRequested) return;
+    if (!run || !mountedRef.current || run.stopRequested) return;
     run.error = error;
   }, []);
 
@@ -186,54 +278,75 @@ export function useChatComposer({
     stopRef.current = stop;
   }, [uiMessages, stop]);
 
+  const finishRunState = useCallback(() => {
+    setSources([]);
+    activeRunRef.current = null;
+    setActiveAssistantId(null);
+    setBaseMessages(undefined);
+    setSettlement("idle");
+  }, []);
+
   const settleRun = useCallback(
     async (run: ActiveRun) => {
       if (!isCurrentRun(run)) return;
-      if (!mountedRef.current) return;
 
-      const stopped = run.stopRequested || run.terminal?.type === "cancelled";
-      const finished = run.terminal?.type === "finished" && !stopped;
-      const runFailure =
-        !finished && !stopped
-          ? classifyChatFailure({
-              ...(run.terminal?.type === "error" && run.terminal.code
-                ? { code: run.terminal.code }
-                : {}),
-              ...(run.error !== undefined ? { error: run.error } : {}),
-              streamStarted: Boolean(run.runId),
-            })
-          : null;
-
-      if (!finished) setSources([]);
-
-      if (runFailure) {
-        setFailure(runFailure);
-        toast.error(runFailure.message);
+      const plan = planRunSettlement(run);
+      if (!plan.finished) setSources([]);
+      if (plan.failure) {
+        setFailure(plan.failure);
+        if (plan.failure.kind === "effort-unavailable") {
+          setEffortNotice(plan.failure.message);
+        }
       }
-
-      if (runFailure && !runFailure.reconcile) {
+      if (plan.toastMessage) {
+        toast.error(plan.toastMessage);
+      }
+      if (plan.thoughtsOutcome) {
+        dispatchThoughts({
+          type: "settle",
+          ...toThoughtsBinding(run),
+          outcome: plan.thoughtsOutcome,
+          ...(plan.failure ? { failure: plan.failure } : {}),
+        });
+      }
+      if (!plan.shouldReconcile) {
+        run.recoverDraft();
         setMessages(run.baseMessages);
-        activeRunRef.current = null;
-        setActiveAssistantId(null);
-        setBaseMessages(undefined);
-        setSettlement("idle");
+        finishRunState();
         return;
       }
 
-      setDiscardProvisional(!finished);
-      setSettlement(stopped ? "stopping" : "reconciling");
+      setDiscardProvisional(plan.discardProvisional);
+      setSettlement(plan.phase);
 
       try {
         const canonicalHistory = await reconcileHistory();
         if (!isCurrentRun(run)) return;
-        if (!mountedRef.current) return;
+
+        const final = planPostReconcileSettlement(plan, run, canonicalHistory);
+        setDiscardProvisional(final.discardProvisional);
+        if (final.kind === "finished") {
+          dispatchThoughts({
+            type: "reconcile",
+            ...toThoughtsBinding(run),
+            canonicalHistory,
+          });
+        } else {
+          if (final.failure) {
+            setFailure(final.failure);
+            if (!hasSavedPrompt(run, canonicalHistory)) run.recoverDraft();
+          }
+          if (final.toastMessage) toast.error(final.toastMessage);
+          dispatchThoughts({
+            type: "settle",
+            ...toThoughtsBinding(run),
+            outcome: final.kind,
+            ...(final.failure ? { failure: final.failure } : {}),
+          });
+        }
 
         setMessages(mapBackendMessagesToUiMessages(canonicalHistory));
-        setSources([]);
-        activeRunRef.current = null;
-        setActiveAssistantId(null);
-        setBaseMessages(undefined);
-        setSettlement("idle");
+        finishRunState();
 
         void queryClient.invalidateQueries({
           queryKey: conversationKeys.messages(conversationId),
@@ -242,37 +355,63 @@ export function useChatComposer({
         });
       } catch {
         if (!isCurrentRun(run)) return;
-        if (!mountedRef.current) return;
 
-        setMessages(run.baseMessages);
-        activeRunRef.current = null;
-        setActiveAssistantId(null);
-        setSources([]);
-        setSyncBlocked(true);
-        setFailure({
+        const syncFailure: ChatFailure = {
           kind: "transport",
           message: HISTORY_SYNC_ERROR,
           reconcile: true,
+        };
+        setMessages(run.baseMessages);
+        // After a save timeout, the turn may already be persisted on the server.
+        if (!plan.stopped && !plan.pendingSave) run.recoverDraft();
+        setSyncBlocked(true);
+        setFailure(syncFailure);
+        dispatchThoughts({
+          type: "settle",
+          ...toThoughtsBinding(run),
+          outcome: plan.stopped ? "stopped" : "error",
+          ...(plan.stopped ? {} : { failure: plan.failure ?? syncFailure }),
         });
-        setBaseMessages(undefined);
-        setSettlement("idle");
+        finishRunState();
         toast.error(HISTORY_SYNC_ERROR);
       }
     },
-    [conversationId, isCurrentRun, queryClient, reconcileHistory, setMessages]
+    [
+      conversationId,
+      dispatchThoughts,
+      finishRunState,
+      isCurrentRun,
+      queryClient,
+      reconcileHistory,
+      setEffortNotice,
+      setMessages,
+    ]
   );
 
   const submit = useCallback(
-    async (data: ComposerSubmitData) => {
+    async (
+      data: ComposerSubmitData,
+      source: "editor" | "retry" | "handoff"
+    ) => {
       if (
-        syncBlocked ||
-        settlement !== "idle" ||
-        activeRunRef.current ||
-        chatStatus === "submitted" ||
-        chatStatus === "streaming"
+        !canSubmitTurn({
+          syncBlocked,
+          settlement,
+          hasActiveRun: Boolean(activeRunRef.current),
+          chatStatus,
+        })
       ) {
         return;
       }
+
+      if (!checkEffort(data.effort)) {
+        return;
+      }
+
+      const recoverDraft = draftStore.beginSubmission(
+        data.text,
+        source === "editor"
+      );
 
       const run: ActiveRun = {
         conversationId,
@@ -282,17 +421,22 @@ export function useChatComposer({
         citationsSeen: false,
         stopRequested: false,
         baseMessages: messagesRef.current,
+        prompt: data.text,
+        recoverDraft,
       };
 
       activeRunRef.current = run;
+      dispatchThoughts({ type: "clear-active", conversationId });
       setBaseMessages(run.baseMessages);
       setDiscardProvisional(false);
       setSources([]);
       setActiveAssistantId(null);
       setFailure(null);
 
-      const requestBody =
-        shouldSendModel && data.model ? { model: data.model } : undefined;
+      const requestBody: { effort: ChatEffort; model?: string } = {
+        effort: data.effort,
+        ...(shouldSendModel && data.model ? { model: data.model } : {}),
+      };
 
       try {
         await sendMessage(data.text, {
@@ -306,28 +450,43 @@ export function useChatComposer({
       await settleRun(run);
     },
     [
+      checkEffort,
+      draftStore,
       chatStatus,
       conversationId,
-      shouldSendModel,
+      dispatchThoughts,
       sendMessage,
       settleRun,
       settlement,
+      shouldSendModel,
       syncBlocked,
     ]
   );
 
   const cancel = useCallback(() => {
     const run = activeRunRef.current;
-    if (!run || run.phase === "terminal" || run.phase === "stopping") return;
+    if (
+      !run ||
+      !isCurrentRun(run) ||
+      run.phase === "terminal" ||
+      run.phase === "stopping"
+    ) {
+      return;
+    }
 
     run.stopRequested = true;
     run.phase = "stopping";
+    dispatchThoughts({
+      type: "settle",
+      ...toThoughtsBinding(run),
+      outcome: "stopped",
+    });
     setSources([]);
     setActiveAssistantId(null);
     setDiscardProvisional(true);
     setSettlement("stopping");
     stop();
-  }, [stop]);
+  }, [dispatchThoughts, isCurrentRun, stop]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -345,18 +504,13 @@ export function useChatComposer({
     };
   }, [conversationId, queryClient, stop]);
 
-  const status: ComposerStatus =
-    settlement === "stopping"
-      ? "cancelling"
-      : settlement === "reconciling"
-        ? "idle"
-        : chatStatus === "submitted"
-          ? "submitting"
-          : chatStatus === "streaming"
-            ? "streaming"
-            : failure
-              ? "error"
-              : "idle";
+  function getStatus(): ComposerStatus {
+    if (settlement === "stopping") return "cancelling";
+    if (settlement === "reconciling") return "idle";
+    if (chatStatus === "submitted") return "submitting";
+    if (chatStatus === "streaming") return "streaming";
+    return failure ? "error" : "idle";
+  }
 
   const visibleMessages =
     discardProvisional && baseMessages ? baseMessages : uiMessages;
@@ -375,6 +529,12 @@ export function useChatComposer({
     [baseMessages]
   );
 
+  const suppressEmptyPlaceholder = shouldSuppressEmptyAssistantPlaceholder({
+    settlement,
+    hasFailure: failure !== null,
+    activeThoughts: thoughts.active,
+  });
+
   const messages = useMemo(
     () =>
       mapUiMessagesToChatMessages(visibleMessages, conversationId, {
@@ -382,14 +542,15 @@ export function useChatComposer({
         savedMessages,
         activeAssistantId,
         activeSources: sources,
+        suppressEmptyPlaceholder,
       }),
     [
       activeAssistantId,
       committedMessageIds,
-      savedMessages,
       conversationId,
-
+      savedMessages,
       sources,
+      suppressEmptyPlaceholder,
       visibleMessages,
     ]
   );
@@ -399,12 +560,16 @@ export function useChatComposer({
     setModel,
     effort,
     setEffort,
+    balancedEnabled,
+    effortNotice,
+    clearEffortNotice,
     mode,
     setMode,
-    status,
+    status: getStatus(),
     submit,
     cancel,
     messages,
+    thoughts,
     disabled: syncBlocked || settlement !== "idle",
     availableModels: modelOptions,
     isLoadingModels,
