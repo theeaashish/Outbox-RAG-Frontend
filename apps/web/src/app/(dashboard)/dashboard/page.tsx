@@ -5,11 +5,7 @@ import { useRouter } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, Folder01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@repo/ui";
-import {
-  AiChatComposer,
-  DEFAULT_EFFORT,
-  type ComposerSubmitData,
-} from "@/components/ai-chat";
+import { AiChatComposer, type ComposerSubmitData } from "@/components/ai-chat";
 import {
   ChatWelcome,
   type ChatWelcomeProject,
@@ -25,6 +21,7 @@ import {
   useDashboardProjects,
   useProjectActions,
 } from "@/app/(dashboard)/_components/sidebar/sidebar-data-provider";
+import { useComposerEffort } from "../_hooks/use-composer-effort";
 import { useComposerModel } from "@/app/(dashboard)/_hooks/use-composer-model";
 
 export default function DashboardPage() {
@@ -153,6 +150,14 @@ function NewChatComposer({
   const router = useRouter();
   const { createChat } = useProjectActions();
   const { model, setModel, modelOptions, isLoadingModels } = useComposerModel();
+  const {
+    effort,
+    setEffort,
+    balancedEnabled,
+    effortNotice,
+    clearEffortNotice,
+    checkEffort,
+  } = useComposerEffort();
   const [draft, setDraft] = useState("");
 
   const [isCreatingChat, startChatTransition] = useTransition();
@@ -168,6 +173,7 @@ function NewChatComposer({
   function sendFirstMessage(data: ComposerSubmitData) {
     if (creatingChat.current || isCreatingChat) return;
 
+    if (!checkEffort(data.effort)) return;
     creatingChat.current = true;
     startChatTransition(async () => {
       const created = await createChat(project.id, data).finally(() => {
@@ -190,8 +196,12 @@ function NewChatComposer({
         onModelChange={setModel}
         models={modelOptions}
         modelSelectorDisabled={isLoadingModels}
-        effort={DEFAULT_EFFORT}
-        effortSelectorDisabled
+        effort={effort}
+        balancedEnabled={balancedEnabled}
+        onEffortChange={setEffort}
+        effortNotice={effortNotice}
+        onDismissEffortNotice={clearEffortNotice}
+        effortSelectorDisabled={!balancedEnabled}
         mode="agent"
         modeSelectorDisabled
         project={project}
