@@ -14,7 +14,7 @@ export interface MessageSource {
   document_chunk_id?: string | null;
   document_name: string;
   chunk_index: number;
-  score: number;
+  score?: number | null;
   page_start?: number | null;
   page_end?: number | null;
 }
