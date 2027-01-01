@@ -48,6 +48,7 @@ interface ProjectActions {
     projectId: string,
     firstMessage?: ComposerSubmitData
   ) => Promise<boolean>;
+  peekFirstMessage: (conversationId: string) => ComposerSubmitData | undefined;
   takeFirstMessage: (conversationId: string) => ComposerSubmitData | undefined;
   deleteChat: (projectId: string, sessionId: string) => Promise<void>;
   deleteProject: (projectId: string) => Promise<void>;
@@ -179,6 +180,11 @@ export function DashboardProjectsProvider({
     [createConversationMutation, expand, router]
   );
 
+  const peekFirstMessage = useCallback(
+    (conversationId: string) => firstMessages.current.get(conversationId),
+    []
+  );
+
   const takeFirstMessage = useCallback((conversationId: string) => {
     const firstMessage = firstMessages.current.get(conversationId);
     firstMessages.current.delete(conversationId);
@@ -251,11 +257,19 @@ export function DashboardProjectsProvider({
     () => ({
       openNewChat,
       createChat,
+      peekFirstMessage,
       takeFirstMessage,
       deleteChat,
       deleteProject,
     }),
-    [openNewChat, createChat, takeFirstMessage, deleteChat, deleteProject]
+    [
+      openNewChat,
+      createChat,
+      peekFirstMessage,
+      takeFirstMessage,
+      deleteChat,
+      deleteProject,
+    ]
   );
   const expansion = useMemo(
     () => ({ expandedProjectIds, toggleProject }),

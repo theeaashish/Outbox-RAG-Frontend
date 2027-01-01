@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
+import {
+  useState,
+  useCallback,
+  useEffect,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   AlertCircleIcon,
@@ -17,6 +23,7 @@ import type { ReversePagination } from "@/hooks/use-reverse-infinite-scroll";
 import {
   AiChatComposer,
   DEFAULT_EFFORT,
+  type ChatEffort,
   type ChatModelOption,
   type ComposerMode,
   type ComposerStatus,
@@ -32,8 +39,13 @@ import {
   useDashboardProjects,
   useProjectActions,
 } from "@/app/(dashboard)/_components/sidebar/sidebar-data-provider";
+import {
+  createConversationDraftStore,
+  type ConversationDraftStore,
+} from "@/app/(dashboard)/_hooks/conversation-draft";
 import { useChatComposer } from "@/app/(dashboard)/_hooks/use-chat-composer";
 import { useChatScroll } from "@/app/(dashboard)/_hooks/use-chat-scroll";
+import type { ChatThoughtsSnapshot } from "@/app/(dashboard)/_hooks/use-chat-thoughts";
 import {
   type useConversationChatHistory,
   type Message,
@@ -56,12 +68,15 @@ export interface ConversationChatProps {
 interface ChatSurfaceComposer {
   model: Model;
   setModel: (model: Model) => void;
-  effort: number;
-  setEffort: (effort: number) => void;
+  effort: ChatEffort;
+  setEffort: (effort: ChatEffort) => void;
+  balancedEnabled: boolean;
+  effortNotice: string | null;
+  clearEffortNotice: () => void;
   mode: ComposerMode;
   setMode: (mode: ComposerMode) => void;
   status: ComposerStatus;
-  submit: (data: ComposerSubmitData) => void;
+  submit: (data: ComposerSubmitData, source: "editor" | "retry") => void;
   cancel: () => void;
   disabled: boolean;
   availableModels?: readonly ChatModelOption[];
@@ -74,6 +89,9 @@ const inactiveComposer: ChatSurfaceComposer = {
   setModel: noop,
   effort: DEFAULT_EFFORT,
   setEffort: noop,
+  balancedEnabled: false,
+  effortNotice: null,
+  clearEffortNotice: noop,
   mode: "agent",
   setMode: noop,
   status: "idle",
@@ -172,10 +190,19 @@ function ConversationChatRuntime({
   reconcileHistory: () => Promise<Message[]>;
   project?: ChatWelcomeProject;
 }) {
+  const { projects } = useDashboardProjects();
+  const { openNewChat, peekFirstMessage, takeFirstMessage } =
+    useProjectActions();
+  const [initialEffort] = useState(
+    () => peekFirstMessage(conversationId)?.effort
+  );
+  const [draftStore] = useState(createConversationDraftStore);
   const composer = useChatComposer({
     conversationId,
     history,
     reconcileHistory,
+    initialEffort,
+    draftStore,
   });
   // Keep older pages out of the live chat client and outgoing stream requests.
   const past = useMemo(
@@ -183,15 +210,13 @@ function ConversationChatRuntime({
       mapPageRows(older, (message) => mapSavedMessage(message, conversationId)),
     [older, conversationId]
   );
-  const { projects } = useDashboardProjects();
-  const { openNewChat, takeFirstMessage } = useProjectActions();
   const { submit } = composer;
 
   useEffect(() => {
     // Wait until React's development-only effect cleanup has passed.
     const timer = window.setTimeout(() => {
       const firstMessage = takeFirstMessage(conversationId);
-      if (firstMessage) void submit(firstMessage);
+      if (firstMessage) void submit(firstMessage, "handoff");
     }, 0);
     return () => window.clearTimeout(timer);
   }, [conversationId, submit, takeFirstMessage]);
@@ -209,8 +234,10 @@ function ConversationChatRuntime({
       conversationId={conversationId}
       messages={messagesAfterHistory(composer.messages, past)}
       olderMessages={past}
+      thoughts={composer.thoughts}
       pagination={pagination}
       composer={composer}
+      draftStore={draftStore}
       project={project}
       projects={projects}
       onProjectChange={handleProjectChange}
@@ -224,7 +251,9 @@ function ChatSurface({
   olderMessages = emptyMessages,
   conversationId,
   messages,
+  thoughts,
   composer,
+  draftStore,
   project,
   projects,
   onProjectChange,
@@ -234,7 +263,9 @@ function ChatSurface({
   conversationId: string;
   messages: ChatMessage[];
   olderMessages?: (ChatMessage | EvictedRow)[];
+  thoughts?: ChatThoughtsSnapshot;
   composer: ChatSurfaceComposer;
+  draftStore?: ConversationDraftStore;
   project?: ChatWelcomeProject;
   projects?: readonly ChatWelcomeProject[];
   onProjectChange?: (projectId: string) => void;
@@ -246,8 +277,8 @@ function ChatSurface({
 
   const { submit } = composer;
   const handleSubmit = useCallback(
-    (data: ComposerSubmitData) => {
-      submit(data);
+    (data: ComposerSubmitData, source: "editor" | "retry") => {
+      submit(data, source);
       requestAnimationFrame(scrollToBottom);
     },
     [submit, scrollToBottom]
@@ -262,13 +293,16 @@ function ChatSurface({
     (text: string) => {
       if (composer.disabled || runInFlight) return;
 
-      handleSubmit({
-        text,
-        model: composer.model,
-        effort: composer.effort,
-        mode: composer.mode,
-        attachments: [],
-      });
+      handleSubmit(
+        {
+          text,
+          model: composer.model,
+          effort: composer.effort,
+          mode: composer.mode,
+          attachments: [],
+        },
+        "retry"
+      );
     },
     [
       composer.disabled,
@@ -280,11 +314,14 @@ function ChatSurface({
     ]
   );
 
-  const hasMessages = olderMessages.length > 0 || messages.length > 0;
+  const hasActiveThoughts = Boolean(thoughts?.active?.visible);
+  const hasMessages =
+    olderMessages.length > 0 || messages.length > 0 || hasActiveThoughts;
   const showEmptyWelcome = !isLoadingHistory && !hasMessages;
   const composerElement = (
     <DraftComposer
       composer={composer}
+      draftStore={draftStore}
       handleSubmit={handleSubmit}
       project={project}
       projects={projects}
@@ -361,6 +398,7 @@ function ChatSurface({
           conversationId={conversationId}
           olderMessages={olderMessages}
           messages={messages}
+          thoughts={thoughts}
           runInFlight={runInFlight}
           onRetry={composer.disabled || runInFlight ? undefined : handleRetry}
           footer={floatingComposer}
@@ -370,9 +408,10 @@ function ChatSurface({
   );
 }
 
-// Draft changes stay inside the sticky footer, outside the virtual list's render loop.
+// Draft changes stay inside the subscribed DraftComposer, outside the virtual list's render loop.
 function DraftComposer({
   composer,
+  draftStore,
   handleSubmit,
   project,
   projects,
@@ -381,39 +420,45 @@ function DraftComposer({
   runInFlight,
 }: {
   composer: ChatSurfaceComposer;
-  handleSubmit: (data: ComposerSubmitData) => void;
+  draftStore?: ConversationDraftStore;
+  handleSubmit: ChatSurfaceComposer["submit"];
   project?: ChatWelcomeProject;
   projects?: readonly ChatWelcomeProject[];
   onProjectChange?: (id: string) => void;
   welcome: boolean;
   runInFlight: boolean;
 }) {
-  const [draft, setDraft] = useState("");
+  const [store] = useState(() => draftStore ?? createConversationDraftStore());
+  const draft = useSyncExternalStore(
+    store.subscribe,
+    store.getSnapshot,
+    store.getSnapshot
+  );
+
   const composerElement = (
     <AiChatComposer
       value={draft}
-      onChange={setDraft}
+      onChange={store.setValue}
       model={composer.model}
       effort={composer.effort}
+      balancedEnabled={composer.balancedEnabled}
       onModelChange={composer.setModel}
       onEffortChange={composer.setEffort}
+      effortNotice={composer.effortNotice}
+      onDismissEffortNotice={composer.clearEffortNotice}
       mode={composer.mode}
       onModeChange={composer.setMode}
       models={composer.availableModels}
       modelSelectorDisabled={composer.disabled || composer.isLoadingModels}
-      effortSelectorDisabled
+      effortSelectorDisabled={composer.disabled || !composer.balancedEnabled}
       modeSelectorDisabled
       status={composer.status}
-      onSubmit={(data) => {
-        setDraft("");
-        handleSubmit(data);
-      }}
+      onSubmit={(data) => handleSubmit(data, "editor")}
       onCancel={composer.cancel}
       project={project}
       projects={projects}
       onProjectChange={onProjectChange}
       projectSelectorDisabled={composer.disabled || runInFlight}
-      contextUsage={undefined}
       disabled={composer.disabled}
     />
   );
@@ -423,7 +468,7 @@ function DraftComposer({
     <ChatWelcome
       project={project}
       hidePrompts={composer.disabled || !!draft || runInFlight}
-      onPrompt={setDraft}
+      onPrompt={store.setValue}
     >
       {composerElement}
     </ChatWelcome>

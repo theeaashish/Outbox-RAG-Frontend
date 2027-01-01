@@ -122,7 +122,7 @@ export function MenuRadioGroup<T extends string>({
             }}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
-              "flex w-full cursor-pointer items-center justify-between rounded-[10px] px-2.5 py-2 text-left text-[13px] text-neutral-900 transition-colors hover:bg-black/[0.045] focus:outline-none focus-visible:bg-black/[0.045] focus-visible:ring-1 focus-visible:ring-neutral-400/50 disabled:pointer-events-none disabled:opacity-45 dark:text-neutral-100 dark:hover:bg-white/[0.06] dark:focus-visible:bg-white/[0.06]",
+              "flex w-full cursor-pointer items-center justify-between rounded-[10px] px-2.5 py-2 text-left text-[13px] text-neutral-900 transition-colors hover:bg-black/[0.045] focus-visible:outline-hidden focus-visible:bg-black/[0.045] focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45 dark:text-neutral-100 dark:hover:bg-white/[0.06] dark:focus-visible:bg-white/[0.06]",
               selected && "bg-black/[0.06] font-medium dark:bg-white/[0.08]"
             )}
           >

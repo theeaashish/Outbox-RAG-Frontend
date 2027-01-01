@@ -93,11 +93,13 @@ export function mapUiMessagesToChatMessages(
     savedMessages,
     activeAssistantId,
     activeSources,
+    suppressEmptyPlaceholder = false,
   }: {
     savedMessages: ReadonlyMap<string, ChatMessage>;
     committedMessageIds?: ReadonlySet<string>;
     activeAssistantId: string | null;
     activeSources: ChatSource[];
+    suppressEmptyPlaceholder?: boolean;
   }
 ): ChatMessage[] {
   const isProvisionalAssistant = (message: UIMessage) =>
@@ -122,11 +124,14 @@ export function mapUiMessagesToChatMessages(
     const isStreaming = isProvisionalAssistant(message);
 
     // TanStack creates an empty runtime assistant before tokens arrive.
-    // Only the current assistant placeholder should render typing dots.
+    // Only the current assistant placeholder should render typing dots, unless
+    // suppressed while Balanced Thoughts are visible or a run is stopping/failed.
     if (
       message.role === "assistant" &&
       content.length === 0 &&
-      (!isStreaming || message.id !== currentAssistantId)
+      (suppressEmptyPlaceholder ||
+        !isStreaming ||
+        message.id !== currentAssistantId)
     ) {
       return [];
     }

@@ -1,0 +1,27 @@
+{"type":"RUN_STARTED","threadId":"11111111-1111-4111-8111-111111111111","runId":"run-degraded-retrieval","protocolVersion":"1.0"}
+{"type":"CUSTOM","name":"metadata","value":{"conversationId":"11111111-1111-4111-8111-111111111111","effort":"balanced"}}
+{"type":"STEP_STARTED","stepName":"planning"}
+{"type":"REASONING_START","messageId":"32030df5-e90b-4c5c-957b-869a6c73b16f"}
+{"type":"REASONING_MESSAGE_START","messageId":"2eeb4aa1-c975-435c-ae8a-faf809df27ef","role":"reasoning"}
+{"type":"REASONING_MESSAGE_CONTENT","messageId":"2eeb4aa1-c975-435c-ae8a-faf809df27ef","delta":"Searching your knowledge base with two focused queries."}
+{"type":"REASONING_MESSAGE_END","messageId":"2eeb4aa1-c975-435c-ae8a-faf809df27ef"}
+{"type":"REASONING_END","messageId":"32030df5-e90b-4c5c-957b-869a6c73b16f"}
+{"type":"STEP_FINISHED","stepName":"planning"}
+{"type":"STEP_STARTED","stepName":"retrieving"}
+{"type":"TOOL_CALL_START","toolCallId":"037a0e02-5200-4234-bcae-646e00a37b7b","toolCallName":"search_sources","parentMessageId":"22222222-2222-4222-8222-222222222222"}
+{"type":"TOOL_CALL_ARGS","toolCallId":"037a0e02-5200-4234-bcae-646e00a37b7b","delta":"{\"query\": \"idempotency key retries\", \"limit\": 4}"}
+{"type":"TOOL_CALL_END","toolCallId":"037a0e02-5200-4234-bcae-646e00a37b7b"}
+{"type":"TOOL_CALL_RESULT","messageId":"d8c4e7c3-4bbf-4010-8393-6a2c14cc4a3e","toolCallId":"037a0e02-5200-4234-bcae-646e00a37b7b","content":"{\"status\": \"ok\", \"matches\": 1, \"documents\": [\"orders_api.md\"]}","role":"tool"}
+{"type":"TOOL_CALL_START","toolCallId":"fa714086-af68-4e02-a1a0-50638f067798","toolCallName":"search_sources","parentMessageId":"22222222-2222-4222-8222-222222222222"}
+{"type":"TOOL_CALL_ARGS","toolCallId":"fa714086-af68-4e02-a1a0-50638f067798","delta":"{\"query\": \"partial refund rules\", \"limit\": 4}"}
+{"type":"TOOL_CALL_END","toolCallId":"fa714086-af68-4e02-a1a0-50638f067798"}
+{"type":"TOOL_CALL_RESULT","messageId":"97901c39-9a28-44dc-b6c5-4621e597eac2","toolCallId":"fa714086-af68-4e02-a1a0-50638f067798","content":"{\"status\": \"error\", \"code\": \"search_unavailable\"}","role":"tool"}
+{"type":"STEP_FINISHED","stepName":"retrieving"}
+{"type":"CUSTOM","name":"citations","value":{"sources":[{"citation":1,"document_id":"33333333-3333-4333-8333-333333333331","document_name":"orders_api.md","chunk_index":0,"score":0.84}]}}
+{"type":"STEP_STARTED","stepName":"synthesizing"}
+{"type":"TEXT_MESSAGE_START","messageId":"22222222-2222-4222-8222-222222222222","role":"assistant"}
+{"type":"TEXT_MESSAGE_CONTENT","messageId":"22222222-2222-4222-8222-222222222222","delta":"Idempotency keys last 24 hours [1]. Refund rules could not be retrieved."}
+{"type":"STEP_FINISHED","stepName":"synthesizing"}
+{"type":"CUSTOM","name":"sources.final","value":{"sources":[{"citation":1,"documentId":"33333333-3333-4333-8333-333333333331","documentName":"orders_api.md","chunkIndex":0,"score":0.84,"isCited":true}]}}
+{"type":"TEXT_MESSAGE_END","messageId":"22222222-2222-4222-8222-222222222222"}
+{"type":"RUN_FINISHED","threadId":"11111111-1111-4111-8111-111111111111","runId":"run-degraded-retrieval","usage":[{"inputTokens":98,"outputTokens":16,"totalTokens":114}]}

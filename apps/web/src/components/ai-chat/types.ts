@@ -1,4 +1,4 @@
-import type { Model } from "./constants";
+import type { ChatEffort, Model } from "./constants";
 
 export type DataAttributes = Record<`data-${string}`, string | undefined>;
 
@@ -37,7 +37,7 @@ export interface ProjectInfo {
 export interface ComposerSubmitData {
   text: string;
   model: Model;
-  effort: number;
+  effort: ChatEffort;
   mode: ComposerMode;
   attachments: ComposerAttachment[];
 }

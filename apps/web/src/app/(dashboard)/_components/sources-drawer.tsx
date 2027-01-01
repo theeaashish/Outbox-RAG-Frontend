@@ -211,7 +211,7 @@ export function MatchScoreBadge({
   score,
   className,
 }: {
-  score: number;
+  score?: number | null;
   className?: string;
 }) {
   const match = matchPercent(score);
@@ -230,7 +230,7 @@ export function MatchScoreBadge({
 }
 
 /** Retrieval scores are similarities in the 0–1 range. */
-export function matchPercent(score: number): number | null {
-  if (!Number.isFinite(score)) return null;
+export function matchPercent(score: number | null | undefined): number | null {
+  if (typeof score !== "number" || !Number.isFinite(score)) return null;
   return Math.min(100, Math.max(0, Math.round(score * 100)));
 }

@@ -5,7 +5,12 @@ export { ProjectMenu, type ProjectMenuProps } from "./project-menu";
 export { EffortSlider, type EffortSliderProps } from "./effort-slider";
 export { ContextMeter } from "./context-meter";
 export { MenuRow, PluginIcon, Radio } from "./menu-items";
-export { EFFORT_LEVELS, DEFAULT_EFFORT, type Model } from "./constants";
+export {
+  DEFAULT_EFFORT,
+  validateEffortChoice,
+  type ChatEffort,
+  type Model,
+} from "./constants";
 export {
   type ChatModelOption,
   type ComposerStatus,

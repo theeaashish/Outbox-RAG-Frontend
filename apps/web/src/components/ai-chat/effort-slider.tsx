@@ -1,41 +1,24 @@
 "use client";
 
+import { Slider, cn } from "@repo/ui";
 import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent,
-} from "react";
-
-import { cn } from "@repo/ui";
-import { EFFORT_LEVELS } from "./constants";
+  CHAT_EFFORTS,
+  DEFAULT_EFFORT,
+  getEffortOption,
+  type ChatEffort,
+} from "./constants";
 
 export interface EffortSliderProps {
-  /** Zero-based index into {@link EFFORT_LEVELS}. */
-  value: number;
-  onChange: (value: number) => void;
+  value: ChatEffort;
+  onChange: (value: ChatEffort) => void;
   disabled?: boolean;
   className?: string;
 }
 
-const MAX_INDEX = EFFORT_LEVELS.length - 1;
-const KNOB_WIDTH_PX = 36;
+const MAX_INDEX = CHAT_EFFORTS.length - 1;
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
-function getPercentage(value: number): number {
-  if (MAX_INDEX === 0) return 0;
-  return (value / MAX_INDEX) * 100;
-}
-
-function getStepFromPointer(clientX: number, rect: DOMRect): number {
-  if (rect.width <= 0) return 0;
-  const ratio = clamp((clientX - rect.left) / rect.width, 0, 1);
-  return Math.round(ratio * MAX_INDEX);
+function effortForIndex(index: number): ChatEffort {
+  return CHAT_EFFORTS[index] ?? DEFAULT_EFFORT;
 }
 
 export function EffortSlider({
@@ -44,171 +27,140 @@ export function EffortSlider({
   disabled = false,
   className,
 }: EffortSliderProps) {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const [isDragging, setIsDragging] = useState(false);
+  const currentIndex = CHAT_EFFORTS.indexOf(value);
+  const isBalanced = value === "balanced";
+  const selectedOption = getEffortOption(value);
 
-  useEffect(() => {
-    if (disabled) setIsDragging(false);
-  }, [disabled]);
-
-  const safeValue = Number.isFinite(value)
-    ? clamp(Math.round(value), 0, MAX_INDEX)
-    : 0;
-  const percentage = getPercentage(safeValue);
-  const isMax = safeValue === MAX_INDEX;
-
-  const updateFromPointer = useCallback(
-    (clientX: number) => {
-      if (disabled) return;
-      const track = trackRef.current;
-      if (!track) return;
-
-      const nextValue = getStepFromPointer(
-        clientX,
-        track.getBoundingClientRect()
-      );
-      if (nextValue !== safeValue) {
-        onChange(nextValue);
-      }
-    },
-    [disabled, onChange, safeValue]
-  );
-
-  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (disabled || !event.isPrimary) return;
-
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {
-      // Synthetic or inactive pointer
-    }
-    setIsDragging(true);
-    updateFromPointer(event.clientX);
-  };
-
-  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (disabled || !isDragging || !event.isPrimary) return;
-    updateFromPointer(event.clientX);
-  };
-
-  const endDragging = (event: PointerEvent<HTMLDivElement>) => {
-    if (!isDragging) return;
-    setIsDragging(false);
-
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-  };
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (disabled) return;
-    let nextValue: number | null = null;
-
-    switch (event.key) {
-      case "ArrowLeft":
-      case "ArrowDown":
-        nextValue = clamp(safeValue - 1, 0, MAX_INDEX);
-        break;
-      case "ArrowRight":
-      case "ArrowUp":
-        nextValue = clamp(safeValue + 1, 0, MAX_INDEX);
-        break;
-      case "PageDown":
-        nextValue = clamp(safeValue - 2, 0, MAX_INDEX);
-        break;
-      case "PageUp":
-        nextValue = clamp(safeValue + 2, 0, MAX_INDEX);
-        break;
-      case "Home":
-        nextValue = 0;
-        break;
-      case "End":
-        nextValue = MAX_INDEX;
-        break;
-      default:
-        return;
-    }
-
-    event.preventDefault();
-    if (nextValue !== safeValue) {
-      onChange(nextValue);
-    }
+  const commitEffort = (next: ChatEffort) => {
+    if (disabled || next === value) return;
+    onChange(next);
   };
 
   return (
-    <div
-      ref={trackRef}
-      role="slider"
-      tabIndex={disabled ? -1 : 0}
-      aria-disabled={disabled ? true : undefined}
-      aria-label="Effort"
-      aria-orientation="horizontal"
-      aria-valuemin={0}
-      aria-valuemax={MAX_INDEX}
-      aria-valuenow={safeValue}
-      aria-valuetext={EFFORT_LEVELS[safeValue]}
-      onKeyDown={handleKeyDown}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={endDragging}
-      onPointerCancel={endDragging}
-      onLostPointerCapture={() => setIsDragging(false)}
-      className={cn(
-        "relative h-8 select-none touch-none rounded-lg outline-none",
-        disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
-        !disabled &&
-          "focus-visible:ring-2 focus-visible:ring-[#2B7CF6]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-zinc-900",
-        isDragging && !disabled && "cursor-grabbing",
-        className
-      )}
-    >
-      {/* Track */}
+    <div className={cn("flex flex-col gap-2", className)}>
       <div
         className={cn(
-          "absolute inset-x-0 top-1/2 h-7 -translate-y-1/2 overflow-hidden rounded-lg transition-colors duration-200",
-          isMax
-            ? "bg-linear-to-r from-[#2B7CF6] via-[#52A3FE] to-[#CBE6FF] shadow-xs"
-            : "bg-black/[0.06] ring-1 ring-black/[0.04] dark:bg-white/[0.08] dark:ring-white/[0.08]"
+          "relative h-8 w-full overflow-hidden rounded-[10px] bg-black/[0.045] ring-1 ring-inset ring-black/[0.06] dark:bg-white/[0.07] dark:ring-white/[0.09]",
+          disabled && "opacity-50"
         )}
       >
-        {!isMax && (
+        <div
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute inset-y-0 inset-s-0 overflow-hidden rounded-[10px] transition-[width] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            isBalanced ? "w-[calc(50%+20px)]" : "w-10"
+          )}
+        >
           <div
             className={cn(
-              "absolute inset-y-0 left-0 bg-black/[0.08] dark:bg-white/[0.12]",
-              !isDragging && "transition-[width] duration-150"
+              "absolute inset-0 bg-black/[0.07] transition-opacity duration-[220ms] ease-out motion-reduce:transition-none dark:bg-white/[0.11]",
+              isBalanced ? "opacity-0" : "opacity-100"
             )}
-            style={{ width: `${percentage}%` }}
           />
-        )}
-      </div>
+          <div
+            className={cn(
+              "absolute inset-0 bg-linear-to-r rtl:bg-linear-to-l from-[#2B7CF6] via-[#52A3FE] to-[#CBE6FF] shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] transition-opacity duration-[220ms] ease-out motion-reduce:transition-none dark:from-[#2563EB] dark:via-[#3B82F6] dark:to-[#93C5FD]",
+              isBalanced ? "opacity-100" : "opacity-0"
+            )}
+          />
+        </div>
 
-      {/* Ticks */}
-      <div
-        className={cn(
-          "pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between px-3 transition-opacity duration-150",
-          isMax ? "opacity-0" : "opacity-100"
-        )}
-        aria-hidden="true"
-      >
-        {EFFORT_LEVELS.map((level) => (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+        >
           <span
-            key={level}
-            className="h-3.5 w-px rounded-full bg-neutral-400/60 dark:bg-neutral-500/60"
+            className={cn(
+              "absolute inset-s-5 top-1/2 h-3 w-[1.5px] -translate-x-1/2 -translate-y-1/2 rounded-full transition-colors duration-[220ms] ease-out motion-reduce:transition-none rtl:translate-x-1/2",
+              isBalanced
+                ? "bg-white/55"
+                : "bg-neutral-400/55 dark:bg-neutral-500/55"
+            )}
           />
-        ))}
+          <span className="absolute inset-s-1/2 top-1/2 h-3 w-[1.5px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-400/55 rtl:translate-x-1/2 dark:bg-neutral-500/55" />
+          <span className="absolute inset-e-5 top-1/2 h-3 w-[1.5px] translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-400/35 rtl:-translate-x-1/2 dark:bg-neutral-500/35" />
+        </div>
+
+        <div className="absolute inset-y-0 inset-s-1 flex w-[calc(50%+12px)] items-center">
+          <Slider
+            min={0}
+            max={MAX_INDEX}
+            step={1}
+            largeStep={1}
+            value={currentIndex}
+            disabled={disabled}
+            hideIndicator
+            controlClassName="flex h-8 w-full min-w-0 touch-none select-none items-center data-disabled:pointer-events-none"
+            trackClassName={cn(
+              "relative h-8 w-full grow select-none",
+              disabled ? "cursor-not-allowed" : "cursor-pointer"
+            )}
+            thumbClassName={cn(
+              "relative block h-6 w-8 shrink-0 select-none rounded-[6px] border border-black/[0.08] bg-white not-dark:bg-clip-padding shadow-[0_1px_2px_rgba(0,0,0,0.08),0_2px_6px_-1px_rgba(0,0,0,0.1)] outline-none has-focus-visible:outline-hidden transition-[inset-inline-start,scale,box-shadow] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-1 data-dragging:cursor-grabbing data-dragging:scale-[1.06] data-dragging:shadow-[0_3px_10px_-1px_rgba(0,0,0,0.16),0_1px_3px_rgba(0,0,0,0.08)] data-disabled:cursor-not-allowed data-disabled:shadow-none motion-reduce:transition-none motion-reduce:data-dragging:scale-100 dark:border-black/20 dark:bg-neutral-100 dark:shadow-[0_1px_3px_rgba(0,0,0,0.38)]",
+              !disabled &&
+                "cursor-grab hover:shadow-[0_2px_4px_rgba(0,0,0,0.1),0_4px_8px_-2px_rgba(0,0,0,0.12)]"
+            )}
+            getAriaLabel={() => "Effort"}
+            getAriaValueText={(_, numericValue) => {
+              const option = getEffortOption(effortForIndex(numericValue));
+              return `${option.label}. ${option.hint}`;
+            }}
+            onValueChange={(nextValue) => {
+              if (disabled) return;
+              const raw = Array.isArray(nextValue) ? nextValue[0] : nextValue;
+              if (typeof raw !== "number") return;
+              commitEffort(effortForIndex(raw));
+            }}
+          />
+        </div>
+
+        <div
+          aria-hidden="true"
+          className="absolute inset-y-0 inset-e-0 w-[calc(50%-20px)] cursor-not-allowed"
+        />
       </div>
 
-      {/* Knob */}
-      <div
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute top-1/2 h-6 w-8 -translate-y-1/2 rounded-lg bg-white shadow-[0_1px_3px_rgba(0,0,0,0.12),0_1px_2px_rgba(0,0,0,0.08)] ring-1 ring-black/10 dark:bg-neutral-200 dark:ring-black/20",
-          !isDragging && "transition-[left] duration-150"
-        )}
-        style={{
-          left: `calc(2px + (${percentage} / 100) * (100% - ${KNOB_WIDTH_PX}px))`,
-        }}
-      />
+      <div className="grid grid-cols-3 items-start gap-1">
+        {CHAT_EFFORTS.map((effort, index) => {
+          const selected = effort === value;
+          return (
+            <button
+              key={effort}
+              type="button"
+              disabled={disabled}
+              aria-pressed={selected}
+              onClick={() => commitEffort(effort)}
+              className={cn(
+                "min-h-6 min-w-11 cursor-pointer rounded-md px-1.5 py-1 text-[11.5px] leading-tight transition-colors duration-150 ease-out focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none",
+                index === 0
+                  ? "-ms-1.5 justify-self-start text-start"
+                  : "justify-self-center text-center",
+                selected
+                  ? "font-medium text-neutral-900 dark:text-neutral-100"
+                  : "text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+              )}
+            >
+              {getEffortOption(effort).label}
+            </button>
+          );
+        })}
+
+        <div
+          aria-disabled="true"
+          className="-me-1.5 flex min-w-0 flex-col items-end justify-self-end px-1.5 py-1 text-end"
+        >
+          <span className="text-[11.5px] leading-tight font-medium text-neutral-600 dark:text-neutral-300">
+            Deep
+          </span>
+          <span className="mt-0.5 text-[10.5px] leading-tight whitespace-nowrap text-neutral-500 dark:text-neutral-400">
+            Coming soon
+          </span>
+        </div>
+      </div>
+
+      <p className="text-[11.5px] leading-snug text-pretty text-neutral-500 dark:text-neutral-400">
+        {selectedOption.hint}
+      </p>
     </div>
   );
 }

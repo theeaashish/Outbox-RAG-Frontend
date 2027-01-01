@@ -129,7 +129,9 @@ test(
       return respond({}, 404);
     });
     await page.goto(origin + "/dashboard/p/c/c");
-    await page.getByText("Couldn’t load this conversation.").waitFor();
+    await page
+      .getByRole("heading", { name: /^Couldn’t load this conversation\.?$/ })
+      .waitFor();
     await page.getByRole("button", { name: "Retry", exact: true }).click();
     await page.getByText("A saved answer", { exact: true }).waitFor();
     const editor = page.locator("textarea:visible").first();

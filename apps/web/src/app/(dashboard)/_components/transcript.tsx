@@ -6,10 +6,12 @@ import {
   Suspense,
   useCallback,
   useId,
+  useMemo,
   useState,
   type ReactNode,
   type Ref,
 } from "react";
+import { cx } from "@repo/ui";
 import {
   VirtualHistoryList,
   type HistoryListHandle,
@@ -17,7 +19,13 @@ import {
 import type { EvictedRow } from "@/lib/cursor-pages";
 import type { ReversePagination } from "@/hooks/use-reverse-infinite-scroll";
 import type { ChatMessage } from "@/features/chat";
+import {
+  isThoughtsEntryExpanded,
+  type ChatThoughtsSnapshot,
+} from "../_hooks/use-chat-thoughts";
 import { latestAssistantTurn } from "./assistant-turn";
+import { ThoughtsTimeline } from "./thoughts-timeline";
+import { buildTranscriptRows } from "./transcript-rows";
 
 import { MessageActions } from "./message-actions";
 import { SourcesPanel, SourcesTrigger } from "./sources-drawer";
@@ -33,6 +41,7 @@ interface ConversationTranscriptProps {
   conversationId?: string;
   messages: ChatMessage[];
   olderMessages: (ChatMessage | EvictedRow)[];
+  thoughts?: ChatThoughtsSnapshot;
   /** True while a turn is being submitted, streamed, or cancelled. */
   runInFlight: boolean;
   /**
@@ -51,6 +60,7 @@ export function ConversationTranscript({
   conversationId,
   messages,
   olderMessages,
+  thoughts,
   runInFlight,
   onRetry,
   footer,
@@ -68,7 +78,19 @@ export function ConversationTranscript({
     });
   }, []);
 
-  if (!messages.length && !olderMessages.length) {
+  const hasActiveThoughts = Boolean(thoughts?.active?.visible);
+  const { olderRows, recentRows } = useMemo(
+    () =>
+      buildTranscriptRows({
+        older: olderMessages,
+        recent: messages,
+        activeThoughts: thoughts?.active,
+        thoughtsByMessageId: thoughts?.byMessageId,
+      }),
+    [messages, olderMessages, thoughts?.active, thoughts?.byMessageId]
+  );
+
+  if (!messages.length && !olderMessages.length && !hasActiveThoughts) {
     return (
       <p className="py-8 text-center text-xs text-zinc-400 dark:text-zinc-500">
         Send a message to start this conversation.
@@ -80,6 +102,7 @@ export function ConversationTranscript({
   const prompt = turn.prompt;
   const retry =
     onRetry && !runInFlight && prompt ? () => onRetry(prompt) : undefined;
+  const firstRowId = olderRows[0]?.id ?? recentRows[0]?.id;
 
   return (
     <VirtualHistoryList
@@ -89,23 +112,48 @@ export function ConversationTranscript({
       className="scrollbar-thin flex min-h-0 flex-1 flex-col"
       contentWrapperClassName="w-full shrink-0 px-4 sm:px-8"
       contentClassName="mx-auto w-full max-w-[660px]"
-      gap={24}
+      gap={0}
       paddingStart={32}
       paddingEnd={footer ? 24 : 40}
       footer={footer}
       pagination={pagination}
-      older={olderMessages}
-      recent={messages}
-      renderItem={(message) => (
-        <MessageBubble
-          conversationId={conversationId}
-          message={message}
-          drawerOpen={openPanels.has(message.id)}
-          onPanelChange={onPanelChange}
-          isLatestAssistant={message.id === turn.id}
-          onRetry={message.id === turn.id ? retry : undefined}
-        />
-      )}
+      older={olderRows}
+      recent={recentRows}
+      renderItem={(row) => {
+        const isFirst = row.id === firstRowId;
+        if (row.kind === "thoughts") {
+          const messageId = row.messageId ?? row.entry.assistantMessageId;
+          const target = messageId
+            ? ({ kind: "message", messageId } as const)
+            : ({ kind: "active", runId: row.entry.runId } as const);
+          return (
+            <div className={isFirst ? undefined : "pt-6"}>
+              <ThoughtsTimeline
+                timeline={row.entry.timeline}
+                failure={row.entry.failure}
+                open={isThoughtsEntryExpanded(row.entry)}
+                onOpenChange={(open) =>
+                  thoughts?.setDisclosureOpen(target, open)
+                }
+              />
+            </div>
+          );
+        }
+
+        const message = row.message;
+        return (
+          <div className={cx(!isFirst && (row.compactTop ? "pt-2.5" : "pt-6"))}>
+            <MessageBubble
+              conversationId={conversationId}
+              message={message}
+              drawerOpen={openPanels.has(message.id)}
+              onPanelChange={onPanelChange}
+              isLatestAssistant={message.id === turn.id}
+              onRetry={message.id === turn.id ? retry : undefined}
+            />
+          </div>
+        );
+      }}
     />
   );
 }

@@ -4,7 +4,12 @@ import type { UIMessage } from "@tanstack/ai-react";
 import { messagesAfterHistory, mapUiMessagesToChatMessages } from "./mappers";
 
 function assistant(id: string, content: string): UIMessage {
-  return { id, role: "assistant", parts: [{ type: "text", content }] };
+  return {
+    id,
+    role: "assistant",
+    parts: [{ type: "text", content }],
+    createdAt: new Date("2026-12-27T12:00:00.000Z"),
+  };
 }
 
 describe("assistant message settlement", () => {
@@ -45,6 +50,36 @@ describe("assistant message settlement", () => {
       savedMessages: new Map(),
     });
     assert.equal(mapped[0]?.status, "streaming");
+  });
+
+  it("suppresses the empty assistant placeholder when requested without hiding content", () => {
+    const empty = mapUiMessagesToChatMessages(
+      [assistant("provisional", "")],
+      "conversation",
+      {
+        activeAssistantId: "provisional",
+        activeSources: [],
+        committedMessageIds: new Set(),
+        savedMessages: new Map(),
+        suppressEmptyPlaceholder: true,
+      }
+    );
+    assert.deepEqual(empty, []);
+
+    const streamingWithText = mapUiMessagesToChatMessages(
+      [assistant("provisional", "Partial answer")],
+      "conversation",
+      {
+        activeAssistantId: "provisional",
+        activeSources: [],
+        committedMessageIds: new Set(),
+        savedMessages: new Map(),
+        suppressEmptyPlaceholder: true,
+      }
+    );
+    assert.equal(streamingWithText.length, 1);
+    assert.equal(streamingWithText[0]?.content, "Partial answer");
+    assert.equal(streamingWithText[0]?.status, "streaming");
   });
 });
 

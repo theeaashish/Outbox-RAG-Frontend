@@ -1,6 +1,14 @@
 import { fetchServerSentEvents } from "@tanstack/ai-client";
 import { ApiError, apiClient, getErrorMessage, isApiError } from "@/lib/api";
-import type { ChatStreamChunk } from "./ag-ui-protocol";
+import {
+  BALANCED_PROGRESS_EVENT_NAME,
+  decodeProgressEvent,
+  isInterceptedProgressChunkType,
+} from "./ag-ui-progress";
+import {
+  isBalancedMetadataValue,
+  type ChatStreamChunk,
+} from "./ag-ui-protocol";
 
 const AG_UI_PROTOCOL_VERSION = "1.0";
 const V2_CHAT_PATH = "/api/v2/conversations";
@@ -56,6 +64,14 @@ const chatFetch: typeof globalThis.fetch = async (input, init) => {
   });
 };
 
+function streamProtocolError(message: string): ChatStreamChunk {
+  return {
+    type: "RUN_ERROR",
+    code: "PROTOCOL_ERROR",
+    message,
+  } as ChatStreamChunk;
+}
+
 export function createAgUiChatConnection(conversationId: string) {
   const connection = fetchServerSentEvents(
     apiClient.buildUrl(`${V2_CHAT_PATH}/${conversationId}/messages/stream`),
@@ -68,16 +84,73 @@ export function createAgUiChatConnection(conversationId: string) {
 
   // ChatClient treats a clean EOF as success. Reject a missing terminal event
   // here, before it can synthesize RUN_FINISHED for a truncated response.
+  // Also isolate Balanced progress behind a private CUSTOM event so transient
+  // reasoning and tool chunks never enter TanStack messages.
   return {
     ...connection,
     async *connect(messages, data, signal, context) {
       let receivedTerminal = false;
+      let runId: string | undefined;
+      let progress: "pending" | "enabled" | "disabled" = "pending";
+
       const stream = connection.connect(messages, data, signal, context);
       try {
         for await (const chunk of stream) {
-          if (chunk.type === "RUN_FINISHED" || chunk.type === "RUN_ERROR") {
+          if (chunk.type === "RUN_ERROR") {
+            // The server can report a save failure after an apparent success.
             receivedTerminal = true;
+            yield chunk;
+            continue;
           }
+          if (receivedTerminal) continue;
+
+          if (chunk.type === "RUN_STARTED") {
+            if (
+              runId ||
+              chunk.threadId !== conversationId ||
+              typeof chunk.runId !== "string" ||
+              !chunk.runId ||
+              (context?.runId && chunk.runId !== context.runId)
+            ) {
+              yield streamProtocolError("Unexpected chat run");
+              return;
+            }
+            runId = chunk.runId;
+          } else if (chunk.type === "RUN_FINISHED") {
+            receivedTerminal = true;
+          } else if (chunk.type === "CUSTOM") {
+            if (chunk.name === BALANCED_PROGRESS_EVENT_NAME) continue;
+            if (chunk.name === "metadata") {
+              progress =
+                runId &&
+                progress === "pending" &&
+                isBalancedMetadataValue(chunk.value, conversationId)
+                  ? "enabled"
+                  : "disabled";
+            } else if (
+              progress === "pending" &&
+              (chunk.name === "citations" || chunk.name === "sources.final")
+            ) {
+              progress = "disabled";
+            }
+          } else if (isInterceptedProgressChunkType(chunk.type)) {
+            if (!runId || progress !== "enabled") continue;
+            const event = decodeProgressEvent(chunk);
+            if (event) {
+              yield {
+                type: "CUSTOM",
+                name: BALANCED_PROGRESS_EVENT_NAME,
+                value: { runId, event },
+              } as Extract<ChatStreamChunk, { type: "CUSTOM" }>;
+            }
+            continue;
+          } else if (
+            progress === "pending" &&
+            chunk.type.startsWith("TEXT_MESSAGE_")
+          ) {
+            progress = "disabled";
+          }
+
           yield chunk;
         }
       } catch (error) {
@@ -88,11 +161,9 @@ export function createAgUiChatConnection(conversationId: string) {
       }
       if (!receivedTerminal && !signal?.aborted) {
         // Yield in order. Throwing lets sendMessage settle before queued chunks drain.
-        yield {
-          type: "RUN_ERROR",
-          code: "PROTOCOL_ERROR",
-          message: "Chat stream closed without a terminal event",
-        } as Extract<ChatStreamChunk, { type: "RUN_ERROR" }>;
+        yield streamProtocolError(
+          "Chat stream closed without a terminal event"
+        );
       }
     },
   } satisfies typeof connection;
